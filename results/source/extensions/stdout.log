@@ -1,0 +1,5 @@
+Exact Fuss sorted-product instances: 3024
+Exact sampled derivative signs: 1764
+Generalized-Poisson parameter cases: 12
+Each GP case tested 5001 consecutive thresholds at the proposed shift; selected remote tails were added where needed to find a failure one shift below.
+All checks passed; see extension_results.json for qualifications and results.

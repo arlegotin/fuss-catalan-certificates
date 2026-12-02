@@ -1,0 +1,24 @@
+Catalan transport investigation: reproducibility checks
+======================================================
+Exact integer polynomial instances: 86240
+Exact rational-shape polynomial instances: 1785
+Exact convolution coefficient checks: 1519
+All these checks passed.
+
+For Bernoulli p=1/16, q=225/512 and the first activation is m=2.
+For Bernoulli p=1/8, q=49/64 and the first activation is m=10.
+The first exact failure for m=9 occurs at S threshold 615 (k=616).
+P(S1 >= threshold) = 3.979350590326950005525E-226
+P(S9 >= threshold) = 3.979730110273811811280E-226
+Tail ratio = 1.000095372332306
+All preceding integer thresholds were checked with exact Fraction arithmetic.
+The m=10 tail comparison passed at 3001 integer thresholds (a finite check only).
+
+A proposed monotone-increasing density ratio was falsified exactly by n=9,m=10,b=1:
+normalized h(0)=9/8, h(1)=13/16, and h(infinity)=1.
+
+Inverse Gaussian equality-boundary sanity checks: 504 (ordinary floating point).
+
+Outputs: verification_results.json; catalan_tail_scan.csv.
+Finite computations are not general proofs and do not certify historical novelty.
+

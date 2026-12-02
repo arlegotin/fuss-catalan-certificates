@@ -1,0 +1,317 @@
+{
+  "purpose": "Supplementary exact algebra and numerical examples; not a substitute for proofs or a novelty certificate.",
+  "fuss_product_checks": {
+    "d_grid": "2,...,8",
+    "n_grid": [
+      "1/4",
+      "1",
+      "3/2",
+      "3",
+      "9/2",
+      "10"
+    ],
+    "integer_difference_grid": "delta=m-n=1,...,8",
+    "integer_shift_grid": "b=0,...,8",
+    "exact_sign_pattern_and_sum_instances": 3024,
+    "exact_derivative_grid_evaluations": 1764,
+    "result": "All checks passed.",
+    "scope": "The finite-product proof assumes INTEGER shape difference; arbitrary real differences are not asserted for d>=3."
+  },
+  "generalized_poisson_shift_checks": {
+    "note": "Log-domain floating checks; padding controls numerical truncation informally, not by a certified interval bound.",
+    "padding_terms": 2500,
+    "examples": [
+      {
+        "theta": 0.2,
+        "s": 0.5,
+        "t": 1.5,
+        "real_shift_threshold": 6.298954138849049,
+        "predicted_integer_W_infinity": 7,
+        "largest_tail_ratio_at_shift_b": 0.5624044857302651,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 151,
+          "tail_ratio": 1.0013172800009968,
+          "log10_reference_tail": -55.24651162706378
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": []
+      },
+      {
+        "theta": 0.2,
+        "s": 1.0,
+        "t": 2.0,
+        "real_shift_threshold": 5.798032323994997,
+        "predicted_integer_W_infinity": 6,
+        "largest_tail_ratio_at_shift_b": 0.8405069462979876,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 64,
+          "tail_ratio": 1.0037092742702334,
+          "log10_reference_tail": -23.035087007077347
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": []
+      },
+      {
+        "theta": 0.2,
+        "s": 2.0,
+        "t": 3.75,
+        "real_shift_threshold": 9.424575427264104,
+        "predicted_integer_W_infinity": 10,
+        "largest_tail_ratio_at_shift_b": 0.6092586940841827,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 405,
+          "tail_ratio": 1.0007020441963548,
+          "log10_reference_tail": -142.01615677858172
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": []
+      },
+      {
+        "theta": 0.2,
+        "s": 5.0,
+        "t": 8.0,
+        "real_shift_threshold": 15.405756806901444,
+        "predicted_integer_W_infinity": 16,
+        "largest_tail_ratio_at_shift_b": 0.5570566157905963,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 1542,
+          "tail_ratio": 1.0001155749649455,
+          "log10_reference_tail": -537.0020408609136
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": []
+      },
+      {
+        "theta": 0.5,
+        "s": 0.5,
+        "t": 1.5,
+        "real_shift_threshold": 10.86535295303875,
+        "predicted_integer_W_infinity": 11,
+        "largest_tail_ratio_at_shift_b": 0.9699652381634128,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 114,
+          "tail_ratio": 1.0003478959570073,
+          "log10_reference_tail": -12.105217637586897
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": []
+      },
+      {
+        "theta": 0.5,
+        "s": 1.0,
+        "t": 2.0,
+        "real_shift_threshold": 8.76609834868627,
+        "predicted_integer_W_infinity": 9,
+        "largest_tail_ratio_at_shift_b": 0.951737814902539,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 123,
+          "tail_ratio": 1.0005553299376788,
+          "log10_reference_tail": -12.397805551019847
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": []
+      },
+      {
+        "theta": 0.5,
+        "s": 2.0,
+        "t": 3.75,
+        "real_shift_threshold": 12.315005854740644,
+        "predicted_integer_W_infinity": 13,
+        "largest_tail_ratio_at_shift_b": 0.8685826272707667,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 664,
+          "tail_ratio": 1.0000618786555475,
+          "log10_reference_tail": -58.11682528091071
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": []
+      },
+      {
+        "theta": 0.5,
+        "s": 5.0,
+        "t": 8.0,
+        "real_shift_threshold": 17.96559297001378,
+        "predicted_integer_W_infinity": 18,
+        "largest_tail_ratio_at_shift_b": 0.9717388021802392,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 548,
+          "tail_ratio": 1.0000910032098411,
+          "log10_reference_tail": -46.60032964044178
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": []
+      },
+      {
+        "theta": 0.8,
+        "s": 0.5,
+        "t": 1.5,
+        "real_shift_threshold": 58.271622637277986,
+        "predicted_integer_W_infinity": 59,
+        "largest_tail_ratio_at_shift_b": 0.9788213382216205,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 20000,
+          "tail_ratio": 1.0018136607809554,
+          "log10_reference_tail": -206.3836202853901,
+          "note": "A selected remote witness; intervening integer thresholds were not all scanned."
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": [
+          10000,
+          20000
+        ]
+      },
+      {
+        "theta": 0.8,
+        "s": 1.0,
+        "t": 2.0,
+        "real_shift_threshold": 40.75205087392395,
+        "predicted_integer_W_infinity": 41,
+        "largest_tail_ratio_at_shift_b": 0.9815812661786816,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 3590,
+          "tail_ratio": 1.0000013103906642,
+          "log10_reference_tail": -39.977015985888755
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": []
+      },
+      {
+        "theta": 0.8,
+        "s": 2.0,
+        "t": 3.75,
+        "real_shift_threshold": 46.0650418316657,
+        "predicted_integer_W_infinity": 47,
+        "largest_tail_ratio_at_shift_b": 0.9778068199714852,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 100000,
+          "tail_ratio": 1.0007156382791162,
+          "log10_reference_tail": -1010.7553823632245,
+          "note": "A selected remote witness; intervening integer thresholds were not all scanned."
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": [
+          10000,
+          20000,
+          50000,
+          100000
+        ]
+      },
+      {
+        "theta": 0.8,
+        "s": 5.0,
+        "t": 8.0,
+        "real_shift_threshold": 52.71462502371768,
+        "predicted_integer_W_infinity": 53,
+        "largest_tail_ratio_at_shift_b": 0.9822851568167302,
+        "first_observed_failure_at_shift_b_minus_one": {
+          "k": 10000,
+          "tail_ratio": 1.0054326288856044,
+          "log10_reference_tail": -103.93480183866103,
+          "note": "A selected remote witness; intervening integer thresholds were not all scanned."
+        },
+        "consecutive_tested_thresholds": 5001,
+        "additional_selected_thresholds": [
+          10000
+        ]
+      }
+    ]
+  },
+  "gnb_to_generalized_poisson_limit": {
+    "convergence_justification": "Pointwise fixed-k PMF convergence plus the uniform mean bound gives tightness; the limiting GP PMF is normalized independently by its compound-Poisson/Borel PGF.",
+    "numerical_checks": [
+      {
+        "theta": 0.2,
+        "lambda": 1.5,
+        "uniform_mean_bound": 1.875,
+        "instances": [
+          {
+            "d": 10,
+            "shape": 75,
+            "L1_error_on_indices_0_to_80": 0.009747715430580197,
+            "mean": 1.875
+          },
+          {
+            "d": 50,
+            "shape": 375,
+            "L1_error_on_indices_0_to_80": 0.001935568056306999,
+            "mean": 1.875
+          },
+          {
+            "d": 200,
+            "shape": 1500,
+            "L1_error_on_indices_0_to_80": 0.0004832432238075464,
+            "mean": 1.875
+          },
+          {
+            "d": 1000,
+            "shape": 7500,
+            "L1_error_on_indices_0_to_80": 9.661410904948408e-05,
+            "mean": 1.875
+          }
+        ]
+      },
+      {
+        "theta": 0.5,
+        "lambda": 2.0,
+        "uniform_mean_bound": 4.0,
+        "instances": [
+          {
+            "d": 10,
+            "shape": 40,
+            "L1_error_on_indices_0_to_80": 0.023523871684465396,
+            "mean": 4.0
+          },
+          {
+            "d": 50,
+            "shape": 200,
+            "L1_error_on_indices_0_to_80": 0.004610584573232661,
+            "mean": 4.0
+          },
+          {
+            "d": 200,
+            "shape": 800,
+            "L1_error_on_indices_0_to_80": 0.0011483438079467223,
+            "mean": 4.0
+          },
+          {
+            "d": 1000,
+            "shape": 4000,
+            "L1_error_on_indices_0_to_80": 0.000229440476396181,
+            "mean": 4.0
+          }
+        ]
+      },
+      {
+        "theta": 0.8,
+        "lambda": 0.75,
+        "uniform_mean_bound": 3.750000000000001,
+        "instances": [
+          {
+            "d": 10,
+            "shape": 9,
+            "L1_error_on_indices_0_to_80": 0.006353097406193579,
+            "mean": 3.6000000000000005
+          },
+          {
+            "d": 50,
+            "shape": 46,
+            "L1_error_on_indices_0_to_80": 0.0075027999029506475,
+            "mean": 3.6800000000000006
+          },
+          {
+            "d": 200,
+            "shape": 187,
+            "L1_error_on_indices_0_to_80": 0.0005331398589430665,
+            "mean": 3.7400000000000007
+          },
+          {
+            "d": 1000,
+            "shape": 937,
+            "L1_error_on_indices_0_to_80": 0.00010657316164217448,
+            "mean": 3.748000000000001
+          }
+        ]
+      }
+    ]
+  }
+}

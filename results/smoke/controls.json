@@ -1,0 +1,2942 @@
+{
+  "branches_reached": {
+    "descartes": 8,
+    "prefix": 2,
+    "root": 1,
+    "tail_limit": 10
+  },
+  "checks": {
+    "binary_ratio": {
+      "expected": [
+        "9/8",
+        "13/16"
+      ],
+      "observed": [
+        "9/8",
+        "13/16"
+      ],
+      "verified": true
+    },
+    "compound_poisson": {
+      "J_at_2_upper_bound": "899/60",
+      "classification": "out_of_family",
+      "expected": [
+        "J(2) < 15",
+        "exp(0.014)/2 < 1",
+        "P(V_t >= 4) > P(V_s >= 2)"
+      ],
+      "finite_comparison": "1-exp(-0.0018) > 1-exp(-0.001)",
+      "finite_lower_event_rate": "9/5000",
+      "finite_upper_event_rate": "1/1000",
+      "limiting_ratio_upper_bound": "250/493",
+      "sqrt_2_strict_upper_bound": "99/70",
+      "verified": true
+    },
+    "equality": {
+      "above_equality": {
+        "certificate": {
+          "attempt": null,
+          "input": {
+            "b": "0x1",
+            "d": "0x3",
+            "p": [
+              "0x9502f9001",
+              "0xe8d4a51000"
+            ],
+            "s": [
+              "0x2d90",
+              "0xd60d"
+            ],
+            "t": [
+              "0x1312d",
+              "0x1ac1a"
+            ]
+          },
+          "proof": "tail_limit",
+          "route": "descartes_first",
+          "schema_version": 1,
+          "status": "certified_false_tail_limit",
+          "tail": {
+            "exponents": [
+              "0x2",
+              "0x1",
+              "0x2"
+            ],
+            "gap": [
+              "0x1",
+              "0x2"
+            ],
+            "h": [
+              "0x29e8d607ffd",
+              "0x1d1a94a2000"
+            ],
+            "q": [
+              "0xbfb1758dae0c2ec21d759e343b301b",
+              "0x3025f39ef241c56cd2e7c4000000000"
+            ],
+            "ratio": [
+              "0x1312d",
+              "0x5b20"
+            ],
+            "sign": 1
+          }
+        },
+        "expected": {
+          "checked_through": null,
+          "proof": "tail_limit",
+          "status": "certified_false_tail_limit",
+          "tail_sign": 1
+        },
+        "independent_replay": {
+          "checked_through": 0,
+          "counterexample": false,
+          "reason": null,
+          "status": "certified_false_tail_limit",
+          "witness_replay": null
+        },
+        "observed": {
+          "checked_through": null,
+          "proof": "tail_limit",
+          "status": "certified_false_tail_limit",
+          "tail_sign": 1
+        },
+        "verified": true
+      },
+      "expected_shift": 1,
+      "expected_signs": [
+        -1,
+        0,
+        1
+      ],
+      "h": "36/25",
+      "observed_shift": 1,
+      "observed_signs": [
+        -1,
+        0,
+        1
+      ],
+      "probability_step": "1/1000000000000",
+      "q": "3888/15625",
+      "reference_at_equality": {
+        "certificate": {
+          "attempt": null,
+          "chart": {
+            "origin_multiplicity": "0x0",
+            "roots": [],
+            "samples": [
+              {
+                "point": [
+                  "0x1",
+                  "0x1"
+                ],
+                "sign": 1
+              }
+            ]
+          },
+          "input": {
+            "b": "0x1",
+            "d": "0x3",
+            "p": [
+              "0x1",
+              "0x19"
+            ],
+            "s": [
+              "0x2d90",
+              "0xd60d"
+            ],
+            "t": [
+              "0x1312d",
+              "0x1ac1a"
+            ]
+          },
+          "polynomial": {
+            "coefficients": [
+              "0x135424e82c353e712e44f5",
+              "0x552a8bb003146fd4b74212",
+              "0x7e0d3394599f6da6e081f1",
+              "0x497b79dc31617c2654a5dd",
+              "0xeafbdb3cefd9ac8382de3"
+            ],
+            "normalization": "positive_primitive",
+            "order": "ascending"
+          },
+          "proof": "root",
+          "route": "root_reference",
+          "schema_version": 1,
+          "status": "certified_true_shape",
+          "tail": {
+            "exponents": [
+              "0x2",
+              "0x1",
+              "0x2"
+            ],
+            "gap": [
+              "0x1",
+              "0x2"
+            ],
+            "h": [
+              "0x24",
+              "0x19"
+            ],
+            "q": [
+              "0xf30",
+              "0x3d09"
+            ],
+            "ratio": [
+              "0x1312d",
+              "0x5b20"
+            ],
+            "sign": 0
+          }
+        },
+        "expected": {
+          "checked_through": null,
+          "proof": "root",
+          "status": "certified_true_shape",
+          "tail_sign": 0
+        },
+        "independent_replay": {
+          "checked_through": 0,
+          "counterexample": false,
+          "reason": null,
+          "status": "certified_true_shape",
+          "witness_replay": null
+        },
+        "observed": {
+          "checked_through": null,
+          "proof": "root",
+          "status": "certified_true_shape",
+          "tail_sign": 0
+        },
+        "verified": true
+      },
+      "verified": true
+    },
+    "forced_prefix": {
+      "binary": {
+        "certificate": {
+          "attempt": null,
+          "checked_through": "0x7",
+          "input": {
+            "b": "0x1",
+            "d": "0x2",
+            "p": [
+              "0x1",
+              "0x10"
+            ],
+            "s": [
+              "0x9",
+              "0x1"
+            ],
+            "t": [
+              "0xa",
+              "0x1"
+            ]
+          },
+          "polynomial": {
+            "coefficients": [
+              "-0x96",
+              "0xb",
+              "0x7"
+            ],
+            "normalization": "positive_primitive",
+            "order": "ascending"
+          },
+          "proof": "prefix",
+          "route": "descartes_first",
+          "schema_version": 1,
+          "status": "certified_true_prefix",
+          "suffix": {
+            "cutoff": "0x8",
+            "kind": "dyadic",
+            "leading": "0x1c0",
+            "negative": "0x96"
+          },
+          "tail": {
+            "exponents": [
+              "0x1",
+              "0x1",
+              "0x1"
+            ],
+            "gap": [
+              "0x1",
+              "0x1"
+            ],
+            "h": [
+              "0xf",
+              "0x8"
+            ],
+            "q": [
+              "0xf",
+              "0x40"
+            ],
+            "ratio": [
+              "0xa",
+              "0x9"
+            ],
+            "sign": -1
+          }
+        },
+        "expected": {
+          "checked_through": "0x7",
+          "proof": "prefix",
+          "status": "certified_true_prefix",
+          "tail_sign": -1
+        },
+        "independent_replay": {
+          "checked_through": 7,
+          "counterexample": false,
+          "reason": null,
+          "status": "certified_true_prefix",
+          "witness_replay": null
+        },
+        "observed": {
+          "checked_through": "0x7",
+          "proof": "prefix",
+          "status": "certified_true_prefix",
+          "tail_sign": -1
+        },
+        "verified": true
+      },
+      "equality": {
+        "certificate": {
+          "attempt": null,
+          "checked_through": "0x0",
+          "input": {
+            "b": "0x1",
+            "d": "0x3",
+            "p": [
+              "0x1",
+              "0x19"
+            ],
+            "s": [
+              "0x2d90",
+              "0xd60d"
+            ],
+            "t": [
+              "0x1312d",
+              "0x1ac1a"
+            ]
+          },
+          "polynomial": {
+            "coefficients": [
+              "0x135424e82c353e712e44f5",
+              "0x552a8bb003146fd4b74212",
+              "0x7e0d3394599f6da6e081f1",
+              "0x497b79dc31617c2654a5dd",
+              "0xeafbdb3cefd9ac8382de3"
+            ],
+            "normalization": "positive_primitive",
+            "order": "ascending"
+          },
+          "proof": "prefix",
+          "route": "descartes_first",
+          "schema_version": 1,
+          "status": "certified_true_prefix",
+          "suffix": {
+            "cutoff": "0x1",
+            "kind": "dyadic",
+            "leading": "0xeafbdb3cefd9ac8382de3",
+            "negative": "0x0"
+          },
+          "tail": {
+            "exponents": [
+              "0x2",
+              "0x1",
+              "0x2"
+            ],
+            "gap": [
+              "0x1",
+              "0x2"
+            ],
+            "h": [
+              "0x24",
+              "0x19"
+            ],
+            "q": [
+              "0xf30",
+              "0x3d09"
+            ],
+            "ratio": [
+              "0x1312d",
+              "0x5b20"
+            ],
+            "sign": 0
+          }
+        },
+        "expected": {
+          "checked_through": "0x0",
+          "proof": "prefix",
+          "status": "certified_true_prefix",
+          "tail_sign": 0
+        },
+        "independent_replay": {
+          "checked_through": 0,
+          "counterexample": false,
+          "reason": null,
+          "status": "certified_true_prefix",
+          "witness_replay": null
+        },
+        "observed": {
+          "checked_through": "0x0",
+          "proof": "prefix",
+          "status": "certified_true_prefix",
+          "tail_sign": 0
+        },
+        "verified": true
+      },
+      "verified": true
+    },
+    "polynomial_coefficients": {
+      "cases": [
+        {
+          "case": [
+            "3",
+            "1/2",
+            "3/4",
+            "1"
+          ],
+          "expected": [
+            27075,
+            105985,
+            143128,
+            78472,
+            15024
+          ],
+          "observed": [
+            27075,
+            105985,
+            143128,
+            78472,
+            15024
+          ],
+          "verified": true
+        },
+        {
+          "case": [
+            "3",
+            "16",
+            "33/2",
+            "1"
+          ],
+          "expected": [
+            -244647,
+            -81830,
+            -4891,
+            705,
+            63
+          ],
+          "observed": [
+            -244647,
+            -81830,
+            -4891,
+            705,
+            63
+          ],
+          "verified": true
+        },
+        {
+          "case": [
+            "4",
+            "7/3",
+            "19/6",
+            "2"
+          ],
+          "expected": [
+            42249631840,
+            153115294658,
+            218532190113,
+            156195261360,
+            58790479185,
+            11110856832,
+            830570112
+          ],
+          "observed": [
+            42249631840,
+            153115294658,
+            218532190113,
+            156195261360,
+            58790479185,
+            11110856832,
+            830570112
+          ],
+          "verified": true
+        }
+      ],
+      "verified": true
+    },
+    "remote_tail": {
+      "all_threshold_decision": {
+        "certificate": {
+          "attempt": null,
+          "input": {
+            "b": "0x8",
+            "d": "0x2",
+            "p": [
+              "0x1",
+              "0x8"
+            ],
+            "s": [
+              "0x1",
+              "0x1"
+            ],
+            "t": [
+              "0x9",
+              "0x1"
+            ]
+          },
+          "proof": "tail_limit",
+          "route": "descartes_first",
+          "schema_version": 1,
+          "status": "certified_false_tail_limit",
+          "tail": {
+            "exponents": [
+              "0x1",
+              "0x8",
+              "0x8"
+            ],
+            "gap": [
+              "0x8",
+              "0x1"
+            ],
+            "h": [
+              "0x7",
+              "0x4"
+            ],
+            "q": [
+              "0x7",
+              "0x10"
+            ],
+            "ratio": [
+              "0x9",
+              "0x1"
+            ],
+            "sign": 1
+          }
+        },
+        "expected": {
+          "checked_through": null,
+          "proof": "tail_limit",
+          "status": "certified_false_tail_limit",
+          "tail_sign": 1
+        },
+        "independent_replay": {
+          "checked_through": 0,
+          "counterexample": false,
+          "reason": null,
+          "status": "certified_false_tail_limit",
+          "witness_replay": null
+        },
+        "observed": {
+          "checked_through": null,
+          "proof": "tail_limit",
+          "status": "certified_false_tail_limit",
+          "tail_sign": 1
+        },
+        "verified": true
+      },
+      "expected_boundary_hashes": {
+        "615": "28f8bd615e9d47b5c267ac4007f3d7e0bae2b53d15f598a53efa3f3f7398703b",
+        "616": "d10b3273297870d907cfb5cf322d3ab73d43e7817a853fcbef27e23312a6eee5"
+      },
+      "expected_centered_threshold": 615,
+      "expected_earlier_sign": -1,
+      "expected_first_violation": 616,
+      "short_scan": {
+        "boundary_differences": {},
+        "checked_through": 100,
+        "exact_signs": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "first_violation": null,
+        "scope": "finite_prefix"
+      },
+      "verified": true,
+      "witness_scan": {
+        "boundary_differences": {
+          "615": {
+            "rational": [
+              "-0x22669b5480035b73eb6808d380e85b89d42f81062cb0a35e8925def47b32d40cddef0fb620c97f0972fec74e775492eef41772cef60f177e1de70f9fd438460f4ec67659e7dba48561c961606b84d461aeebabd332af813e5f9f3d5f519d59dabd35812d903dbacd4cec355c69f2a1412ffd895aee24a488cd587691f36b50b50d7a90504e9235382732eb5b4a3122c4f422e14346db84a46debb212377ffdc0febcc2a4543b9ee3ff498065262adab9e78b67cfd25ea85a5b263957bd11731fbfb2ddbb9dc87b92763f923575ed333b7b703b73744baf7001a561e0dc7d07642624b7125116ac95f91042bce819d95d03f4d2792cd78f283d2c270abb14e30a56ce326b6e4790e0c32ef806acb976f6bd20b08117540431fc9b2e7cbe69de1b284fc038e0a210591409adc93f5537be7efa935613e8ac09f7c108bfcd6748661b5b594a0a3038be0cc2d983d9fa2d58a5a2ce0f6f6bfadf9db2d2ccb93db5aa0b4732bff1492031984e9c32e97d9a4a6436a00f81f",
+              "0x100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            ],
+            "sha256_of_exact_numerator_slash_denominator": "28f8bd615e9d47b5c267ac4007f3d7e0bae2b53d15f598a53efa3f3f7398703b",
+            "sign": -1
+          },
+          "616": {
+            "rational": [
+              "0x3aebd109440817cd6ab310cc45837f8da46c4339ebf3faa96df86076ce6b518ae1b5271826afd5741f57e5cf98f4f402c5225a92e02305262319f13e43c2261268c896e65f79a70c3004c222a6c6f011ea5e69ae4c707726ebf9a4a54ca4adae4a9ba76dd54cef5a750da0d42c19075b72b52cd360832c59bf568682768b113bace0711e0167a00721c6883a53522fe70324f40a269ec1c625fe63c0d1aae693d299f0f24260fee63cec0687ead18f4fe88c15ea68d1297a92335c03d7cb1cfa174977f523d06c19ceb7e4d278d008ca0662aeb66de60b67bb53f1ca1046e91b36e4d3b56d66c60014239a1a06bb6db394e41c4fcfbe9c3adfa1e021bd3c7fd90a6cfc07c6176c4cd4459d5c6cb4a50d1c8edd5f4f32976822cd2535ace7c322995c715234cd74d3f2957d10d191866d3c4c741cdb276e1d560784ad2160eda8064760d515deae1bc31a8e488741fef23e1fb49f5d31c181977c7e15825ebf34af18a8db1513dc48996d134f9eedce2ceb191d1a27c019",
+              "0x10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            ],
+            "sha256_of_exact_numerator_slash_denominator": "d10b3273297870d907cfb5cf322d3ab73d43e7817a853fcbef27e23312a6eee5",
+            "sign": 1
+          }
+        },
+        "centered_threshold": 615,
+        "checked_through": 616,
+        "exact_signs": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          1
+        ],
+        "first_violation": 616,
+        "reference_tail_display": "3.979350590326950005525E-226",
+        "scope": "finite_prefix",
+        "shifted_tail_display": "3.979730110273811811280E-226",
+        "tail_ratio_display": "1.000095372332305765442"
+      }
+    },
+    "root_charts": {
+      "cases": [
+        {
+          "chart": {
+            "origin_multiplicity": "0x1",
+            "roots": [
+              {
+                "kind": "point",
+                "lower": [
+                  "0x1",
+                  "0x1"
+                ],
+                "multiplicity": "0x1",
+                "upper": [
+                  "0x1",
+                  "0x1"
+                ]
+              }
+            ],
+            "samples": [
+              {
+                "point": [
+                  "0x1",
+                  "0x2"
+                ],
+                "sign": -1
+              },
+              {
+                "point": [
+                  "0x2",
+                  "0x1"
+                ],
+                "sign": 1
+              }
+            ]
+          },
+          "coefficients": [
+            0,
+            -1,
+            1
+          ],
+          "expected": [
+            1,
+            [
+              1
+            ],
+            [
+              -1,
+              1
+            ],
+            true
+          ],
+          "independent_replay": true,
+          "observed": [
+            1,
+            [
+              1
+            ],
+            [
+              -1,
+              1
+            ],
+            true
+          ],
+          "verified": true
+        },
+        {
+          "chart": {
+            "origin_multiplicity": "0x0",
+            "roots": [
+              {
+                "kind": "point",
+                "lower": [
+                  "0x2",
+                  "0x1"
+                ],
+                "multiplicity": "0x2",
+                "upper": [
+                  "0x2",
+                  "0x1"
+                ]
+              }
+            ],
+            "samples": [
+              {
+                "point": [
+                  "0x1",
+                  "0x1"
+                ],
+                "sign": 1
+              },
+              {
+                "point": [
+                  "0x3",
+                  "0x1"
+                ],
+                "sign": 1
+              }
+            ]
+          },
+          "coefficients": [
+            4,
+            -4,
+            1
+          ],
+          "expected": [
+            0,
+            [
+              2
+            ],
+            [
+              1,
+              1
+            ],
+            true
+          ],
+          "independent_replay": true,
+          "observed": [
+            0,
+            [
+              2
+            ],
+            [
+              1,
+              1
+            ],
+            true
+          ],
+          "verified": true
+        },
+        {
+          "chart": {
+            "origin_multiplicity": "0x0",
+            "roots": [],
+            "samples": [
+              {
+                "point": [
+                  "0x1",
+                  "0x1"
+                ],
+                "sign": 1
+              }
+            ]
+          },
+          "coefficients": [
+            1,
+            0,
+            1
+          ],
+          "expected": [
+            0,
+            [],
+            [
+              1
+            ],
+            true
+          ],
+          "independent_replay": true,
+          "observed": [
+            0,
+            [],
+            [
+              1
+            ],
+            true
+          ],
+          "verified": true
+        },
+        {
+          "chart": {
+            "origin_multiplicity": "0x0",
+            "roots": [
+              {
+                "kind": "point",
+                "lower": [
+                  "0x1",
+                  "0x1"
+                ],
+                "multiplicity": "0x1",
+                "upper": [
+                  "0x1",
+                  "0x1"
+                ]
+              },
+              {
+                "kind": "point",
+                "lower": [
+                  "0x2",
+                  "0x1"
+                ],
+                "multiplicity": "0x1",
+                "upper": [
+                  "0x2",
+                  "0x1"
+                ]
+              },
+              {
+                "kind": "point",
+                "lower": [
+                  "0x3",
+                  "0x1"
+                ],
+                "multiplicity": "0x1",
+                "upper": [
+                  "0x3",
+                  "0x1"
+                ]
+              }
+            ],
+            "samples": [
+              {
+                "point": [
+                  "0x1",
+                  "0x2"
+                ],
+                "sign": -1
+              },
+              {
+                "point": [
+                  "0x3",
+                  "0x2"
+                ],
+                "sign": 1
+              },
+              {
+                "point": [
+                  "0x5",
+                  "0x2"
+                ],
+                "sign": -1
+              },
+              {
+                "point": [
+                  "0x4",
+                  "0x1"
+                ],
+                "sign": 1
+              }
+            ]
+          },
+          "coefficients": [
+            -6,
+            11,
+            -6,
+            1
+          ],
+          "expected": [
+            0,
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              -1,
+              1,
+              -1,
+              1
+            ],
+            false
+          ],
+          "independent_replay": true,
+          "observed": [
+            0,
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              -1,
+              1,
+              -1,
+              1
+            ],
+            false
+          ],
+          "verified": true
+        }
+      ],
+      "verified": true
+    },
+    "source_theorems": {
+      "cases": [
+        {
+          "b_tail": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x1",
+                "d": "0x2",
+                "p": [
+                  "0x1",
+                  "0x14"
+                ],
+                "s": [
+                  "0x3",
+                  "0x2"
+                ],
+                "t": [
+                  "0x13",
+                  "0xa"
+                ]
+              },
+              "polynomial": {
+                "coefficients": [
+                  "0xe79",
+                  "0x1498",
+                  "0x6b0"
+                ],
+                "normalization": "positive_primitive",
+                "order": "ascending"
+              },
+              "proof": "descartes",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_true_shape",
+              "tail": {
+                "exponents": [
+                  "0x5",
+                  "0x2",
+                  "0x5"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x5"
+                ],
+                "h": [
+                  "0x13",
+                  "0xa"
+                ],
+                "q": [
+                  "0x13",
+                  "0x64"
+                ],
+                "ratio": [
+                  "0x13",
+                  "0xf"
+                ],
+                "sign": -1
+              },
+              "variations": 0
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_true_shape",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "verified": true
+          },
+          "b_tail_minus_one": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x0",
+                "d": "0x2",
+                "p": [
+                  "0x1",
+                  "0x14"
+                ],
+                "s": [
+                  "0x3",
+                  "0x2"
+                ],
+                "t": [
+                  "0x13",
+                  "0xa"
+                ]
+              },
+              "proof": "tail_limit",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_false_tail_limit",
+              "tail": {
+                "exponents": [
+                  "0x5",
+                  "0x2",
+                  "0x0"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x5"
+                ],
+                "h": [
+                  "0x13",
+                  "0xa"
+                ],
+                "q": [
+                  "0x13",
+                  "0x64"
+                ],
+                "ratio": [
+                  "0x13",
+                  "0xf"
+                ],
+                "sign": 1
+              }
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_false_tail_limit",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "verified": true
+          },
+          "d": 2,
+          "exact_source_tail_power": {
+            "b_tail": "2213314919066161/759375000000000000",
+            "b_tail_minus_one": "893871739/75937500"
+          },
+          "expected_shift": 1,
+          "gap": "2/5",
+          "load": "1/10",
+          "observed_shift": 1,
+          "s": "3/2",
+          "theorem": "binary_real_shapes",
+          "verified": true
+        },
+        {
+          "b_tail": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x1",
+                "d": "0x2",
+                "p": [
+                  "0x1",
+                  "0x6"
+                ],
+                "s": [
+                  "0x3",
+                  "0x2"
+                ],
+                "t": [
+                  "0x13",
+                  "0xa"
+                ]
+              },
+              "polynomial": {
+                "coefficients": [
+                  "0xe79",
+                  "0x1498",
+                  "0x6b0"
+                ],
+                "normalization": "positive_primitive",
+                "order": "ascending"
+              },
+              "proof": "descartes",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_true_shape",
+              "tail": {
+                "exponents": [
+                  "0x5",
+                  "0x2",
+                  "0x5"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x5"
+                ],
+                "h": [
+                  "0x5",
+                  "0x3"
+                ],
+                "q": [
+                  "0x5",
+                  "0x9"
+                ],
+                "ratio": [
+                  "0x13",
+                  "0xf"
+                ],
+                "sign": -1
+              },
+              "variations": 0
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_true_shape",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "verified": true
+          },
+          "b_tail_minus_one": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x0",
+                "d": "0x2",
+                "p": [
+                  "0x1",
+                  "0x6"
+                ],
+                "s": [
+                  "0x3",
+                  "0x2"
+                ],
+                "t": [
+                  "0x13",
+                  "0xa"
+                ]
+              },
+              "proof": "tail_limit",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_false_tail_limit",
+              "tail": {
+                "exponents": [
+                  "0x5",
+                  "0x2",
+                  "0x0"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x5"
+                ],
+                "h": [
+                  "0x5",
+                  "0x3"
+                ],
+                "q": [
+                  "0x5",
+                  "0x9"
+                ],
+                "ratio": [
+                  "0x13",
+                  "0xf"
+                ],
+                "sign": 1
+              }
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_false_tail_limit",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "verified": true
+          },
+          "d": 2,
+          "exact_source_tail_power": {
+            "b_tail": "61902475/129140163",
+            "b_tail_minus_one": "2476099/273375"
+          },
+          "expected_shift": 1,
+          "gap": "2/5",
+          "load": "1/3",
+          "observed_shift": 1,
+          "s": "3/2",
+          "theorem": "binary_real_shapes",
+          "verified": true
+        },
+        {
+          "b_tail": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x3",
+                "d": "0x2",
+                "p": [
+                  "0x1",
+                  "0x3"
+                ],
+                "s": [
+                  "0x3",
+                  "0x2"
+                ],
+                "t": [
+                  "0x13",
+                  "0xa"
+                ]
+              },
+              "polynomial": {
+                "coefficients": [
+                  "0x442f",
+                  "0x5160",
+                  "0x1010"
+                ],
+                "normalization": "positive_primitive",
+                "order": "ascending"
+              },
+              "proof": "descartes",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_true_shape",
+              "tail": {
+                "exponents": [
+                  "0x5",
+                  "0x2",
+                  "0xf"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x5"
+                ],
+                "h": [
+                  "0x4",
+                  "0x3"
+                ],
+                "q": [
+                  "0x8",
+                  "0x9"
+                ],
+                "ratio": [
+                  "0x13",
+                  "0xf"
+                ],
+                "sign": -1
+              },
+              "variations": 0
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_true_shape",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "verified": true
+          },
+          "b_tail_minus_one": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x2",
+                "d": "0x2",
+                "p": [
+                  "0x1",
+                  "0x3"
+                ],
+                "s": [
+                  "0x3",
+                  "0x2"
+                ],
+                "t": [
+                  "0x13",
+                  "0xa"
+                ]
+              },
+              "proof": "tail_limit",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_false_tail_limit",
+              "tail": {
+                "exponents": [
+                  "0x5",
+                  "0x2",
+                  "0xa"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x5"
+                ],
+                "h": [
+                  "0x4",
+                  "0x3"
+                ],
+                "q": [
+                  "0x8",
+                  "0x9"
+                ],
+                "ratio": [
+                  "0x13",
+                  "0xf"
+                ],
+                "sign": 1
+              }
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_false_tail_limit",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "verified": true
+          },
+          "d": 2,
+          "exact_source_tail_power": {
+            "b_tail": "1393919816716557221888/1407137205909366759375",
+            "b_tail_minus_one": "42539056906633216/23829992140584375"
+          },
+          "expected_shift": 3,
+          "gap": "2/5",
+          "load": "2/3",
+          "observed_shift": 3,
+          "s": "3/2",
+          "theorem": "binary_real_shapes",
+          "verified": true
+        },
+        {
+          "b_tail": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x1c",
+                "d": "0x2",
+                "p": [
+                  "0x9",
+                  "0x14"
+                ],
+                "s": [
+                  "0x3",
+                  "0x2"
+                ],
+                "t": [
+                  "0x13",
+                  "0xa"
+                ]
+              },
+              "polynomial": {
+                "coefficients": [
+                  "0x3f0de",
+                  "0x3e94d",
+                  "0x2150"
+                ],
+                "normalization": "positive_primitive",
+                "order": "ascending"
+              },
+              "proof": "descartes",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_true_shape",
+              "tail": {
+                "exponents": [
+                  "0x5",
+                  "0x2",
+                  "0x8c"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x5"
+                ],
+                "h": [
+                  "0xb",
+                  "0xa"
+                ],
+                "q": [
+                  "0x63",
+                  "0x64"
+                ],
+                "ratio": [
+                  "0x13",
+                  "0xf"
+                ],
+                "sign": -1
+              },
+              "variations": 0
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_true_shape",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "verified": true
+          },
+          "b_tail_minus_one": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x1b",
+                "d": "0x2",
+                "p": [
+                  "0x9",
+                  "0x14"
+                ],
+                "s": [
+                  "0x3",
+                  "0x2"
+                ],
+                "t": [
+                  "0x13",
+                  "0xa"
+                ]
+              },
+              "proof": "tail_limit",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_false_tail_limit",
+              "tail": {
+                "exponents": [
+                  "0x5",
+                  "0x2",
+                  "0x87"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x5"
+                ],
+                "h": [
+                  "0xb",
+                  "0xa"
+                ],
+                "q": [
+                  "0x63",
+                  "0x64"
+                ],
+                "ratio": [
+                  "0x13",
+                  "0xf"
+                ],
+                "sign": 1
+              }
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_false_tail_limit",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "verified": true
+          },
+          "d": 2,
+          "exact_source_tail_power": {
+            "b_tail": "3019078081114648788125255356085548456029606939970630130820653254043267365003764621898971761285173066335737536091798671090293706007603869660073410876934159191684335401069493376339787171502334967014559311054845977476137698198471140161800706843162243513464033698586576117754790325554833753/3125000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "b_tail_minus_one": "317466842206405380406625782939808280745883221461309017090343087305026004458068791188408391073448292903715010372139401612291643600255913640771459650677272474339937402647843768605952390364997757587427656960477518606699956198823646615506056394456314228305579845645299439610339747/312500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "expected_shift": 28,
+          "gap": "2/5",
+          "load": "9/10",
+          "observed_shift": 28,
+          "s": "3/2",
+          "theorem": "binary_real_shapes",
+          "verified": true
+        },
+        {
+          "b_tail": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x5",
+                "d": "0x3",
+                "p": [
+                  "0x1",
+                  "0x6"
+                ],
+                "s": [
+                  "0x7",
+                  "0x3"
+                ],
+                "t": [
+                  "0xd",
+                  "0x3"
+                ]
+              },
+              "polynomial": {
+                "coefficients": [
+                  "0xd1192",
+                  "0x194adb",
+                  "0xf1965",
+                  "0x30315",
+                  "0x3069"
+                ],
+                "normalization": "positive_primitive",
+                "order": "ascending"
+              },
+              "proof": "descartes",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_true_shape",
+              "tail": {
+                "exponents": [
+                  "0x1",
+                  "0x2",
+                  "0x5"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x1"
+                ],
+                "h": [
+                  "0x5",
+                  "0x4"
+                ],
+                "q": [
+                  "0x19",
+                  "0x20"
+                ],
+                "ratio": [
+                  "0xd",
+                  "0x7"
+                ],
+                "sign": -1
+              },
+              "variations": 0
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_true_shape",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "verified": true
+          },
+          "b_tail_minus_one": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x4",
+                "d": "0x3",
+                "p": [
+                  "0x1",
+                  "0x6"
+                ],
+                "s": [
+                  "0x7",
+                  "0x3"
+                ],
+                "t": [
+                  "0xd",
+                  "0x3"
+                ]
+              },
+              "proof": "tail_limit",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_false_tail_limit",
+              "tail": {
+                "exponents": [
+                  "0x1",
+                  "0x2",
+                  "0x4"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x1"
+                ],
+                "h": [
+                  "0x5",
+                  "0x4"
+                ],
+                "q": [
+                  "0x19",
+                  "0x20"
+                ],
+                "ratio": [
+                  "0xd",
+                  "0x7"
+                ],
+                "sign": 1
+              }
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_false_tail_limit",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "verified": true
+          },
+          "d": 3,
+          "exact_source_tail_power": {
+            "b_tail": "3173828125/3758096384",
+            "b_tail_minus_one": "126953125/117440512"
+          },
+          "expected_shift": 5,
+          "gap": "2",
+          "load": "1/2",
+          "observed_shift": 5,
+          "s": "7/3",
+          "theorem": "integer_shape_gap",
+          "verified": true
+        },
+        {
+          "b_tail": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x5",
+                "d": "0x4",
+                "p": [
+                  "0x1",
+                  "0x8"
+                ],
+                "s": [
+                  "0x7",
+                  "0x3"
+                ],
+                "t": [
+                  "0xd",
+                  "0x3"
+                ]
+              },
+              "polynomial": {
+                "coefficients": [
+                  "0x182b7fba0",
+                  "0x4c56f67c2",
+                  "0x59c4f8145",
+                  "0x306ae05b8",
+                  "0xc2545b0f",
+                  "0x1676c66a",
+                  "0xf914b8"
+                ],
+                "normalization": "positive_primitive",
+                "order": "ascending"
+              },
+              "proof": "descartes",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_true_shape",
+              "tail": {
+                "exponents": [
+                  "0x1",
+                  "0x2",
+                  "0x5"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x1"
+                ],
+                "h": [
+                  "0x7",
+                  "0x6"
+                ],
+                "q": [
+                  "0x157",
+                  "0x1b0"
+                ],
+                "ratio": [
+                  "0xd",
+                  "0x7"
+                ],
+                "sign": -1
+              },
+              "variations": 0
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_true_shape",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "verified": true
+          },
+          "b_tail_minus_one": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x4",
+                "d": "0x4",
+                "p": [
+                  "0x1",
+                  "0x8"
+                ],
+                "s": [
+                  "0x7",
+                  "0x3"
+                ],
+                "t": [
+                  "0xd",
+                  "0x3"
+                ]
+              },
+              "proof": "tail_limit",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_false_tail_limit",
+              "tail": {
+                "exponents": [
+                  "0x1",
+                  "0x2",
+                  "0x4"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x1"
+                ],
+                "h": [
+                  "0x7",
+                  "0x6"
+                ],
+                "q": [
+                  "0x157",
+                  "0x1b0"
+                ],
+                "ratio": [
+                  "0xd",
+                  "0x7"
+                ],
+                "sign": 1
+              }
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_false_tail_limit",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "verified": true
+          },
+          "d": 4,
+          "exact_source_tail_power": {
+            "b_tail": "432028097404813/541653102231552",
+            "b_tail_minus_one": "1259557135291/1253826625536"
+          },
+          "expected_shift": 5,
+          "gap": "2",
+          "load": "1/2",
+          "observed_shift": 5,
+          "s": "7/3",
+          "theorem": "integer_shape_gap",
+          "verified": true
+        },
+        {
+          "b_tail": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x4",
+                "d": "0x8",
+                "p": [
+                  "0x1",
+                  "0x10"
+                ],
+                "s": [
+                  "0x7",
+                  "0x3"
+                ],
+                "t": [
+                  "0xd",
+                  "0x3"
+                ]
+              },
+              "polynomial": {
+                "coefficients": [
+                  "0x27efda718ca5584b800",
+                  "0x1a8969c5fc46ff005c60",
+                  "0x7c094baa39ab5301df20",
+                  "0x15074ec8044e8e2d207c4",
+                  "0x24cfbd3907c4477d76074",
+                  "0x2bc7c93788611f683e70d",
+                  "0x2452497edc2ae318de925",
+                  "0x154ae493c8e8dd96ce9cf",
+                  "0x8dcccb42a9c8ce43bb7b",
+                  "0x29d77485cc3f9c3fdfa0",
+                  "0x8aa5891233dbc091cfc",
+                  "0x13ac6835952296f1ad0",
+                  "0x1d1fa0fdef3c3da180",
+                  "0x195195af779f6cc00",
+                  "0x9ce5e93cdb7e000"
+                ],
+                "normalization": "positive_primitive",
+                "order": "ascending"
+              },
+              "proof": "descartes",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_true_shape",
+              "tail": {
+                "exponents": [
+                  "0x1",
+                  "0x2",
+                  "0x4"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x1"
+                ],
+                "h": [
+                  "0xf",
+                  "0xe"
+                ],
+                "q": [
+                  "0xa2f1b6f",
+                  "0xc90f700"
+                ],
+                "ratio": [
+                  "0xd",
+                  "0x7"
+                ],
+                "sign": -1
+              },
+              "variations": 0
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_true_shape",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "verified": true
+          },
+          "b_tail_minus_one": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x3",
+                "d": "0x8",
+                "p": [
+                  "0x1",
+                  "0x10"
+                ],
+                "s": [
+                  "0x7",
+                  "0x3"
+                ],
+                "t": [
+                  "0xd",
+                  "0x3"
+                ]
+              },
+              "proof": "tail_limit",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_false_tail_limit",
+              "tail": {
+                "exponents": [
+                  "0x1",
+                  "0x2",
+                  "0x3"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x1"
+                ],
+                "h": [
+                  "0xf",
+                  "0xe"
+                ],
+                "q": [
+                  "0xa2f1b6f",
+                  "0xc90f700"
+                ],
+                "ratio": [
+                  "0xd",
+                  "0x7"
+                ],
+                "sign": 1
+              }
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_false_tail_limit",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "verified": true
+          },
+          "d": 8,
+          "exact_source_tail_power": {
+            "b_tail": "2492763770027493126690387725830078125/2710560423814274687257396171308531712",
+            "b_tail_minus_one": "14589563903224468231201171875/12856798801670963747004350464"
+          },
+          "expected_shift": 4,
+          "gap": "2",
+          "load": "1/2",
+          "observed_shift": 4,
+          "s": "7/3",
+          "theorem": "integer_shape_gap",
+          "verified": true
+        },
+        {
+          "b_tail": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x4",
+                "d": "0x10",
+                "p": [
+                  "0x1",
+                  "0x20"
+                ],
+                "s": [
+                  "0x7",
+                  "0x3"
+                ],
+                "t": [
+                  "0xd",
+                  "0x3"
+                ]
+              },
+              "polynomial": {
+                "coefficients": [
+                  "0x481a8355b1e09117a7e58f47e8a767c67a81c9758000",
+                  "0x8cf84d695edee1ad2983daf470e911d66c5f585e35800",
+                  "0x802d491d5c8e2691a2acc3acb2c70a5403fffae155d500",
+                  "0x482cceb38f89f5824488d51ce7903e9eb69684980f8c300",
+                  "0x1c459991648805b26c8b110e9f9fe5043fbdef0e2b213a10",
+                  "0x8340c5894e822675d23595462bca1075f24d851036cc9960",
+                  "0x1d542c4c13f7557d9ceb95142d8eeabce3e372a656597bac8",
+                  "0x52e13fb23e5f54fc9f9437da6041170ffdaec82d4fba8e890",
+                  "0xbc88b55e65ec28689d01ca0dbbd77b82640ebf93b89745999",
+                  "0x15dd539e8415378c728c53086027c1d115362901c043a714b2",
+                  "0x216aeacb11c3590087b8097729d3bc1f9058276df5048cbfc8",
+                  "0x2a605d0061bebb38ff1d731162085952462685c28a2e5d2e8c",
+                  "0x2cd3811da812ef5edfc237cca47de867246c891a988af83aea",
+                  "0x27b69259feddfd47e087701109f827e9f2e112d2e18d74d630",
+                  "0x1d8d667a51a519e1d6d66c30f913e35039c5f66443e3674af0",
+                  "0x128234db327268ba6455812f7323fd473cfde26f4a27a73d04",
+                  "0x9c49ff550f9d6d8f746fbc76273cbb95ac8e8334c2064f5a5",
+                  "0x4589455bcb4b9384df285d05f568e681a59b00448963caabe",
+                  "0x1a12803180a6d86a29a70eb3a78398fb4257431d74c043cc8",
+                  "0x83a28ab0a128bb79abc660530071bbc2fd87e9eb16f0e5e0",
+                  "0x22dec3bbe0af2987e481a1504ef201b7274ced2462d54480",
+                  "0x7b92c301094163e8a31b2f236557654e078308a8d48fc00",
+                  "0x16bfb2a5bfbf134582dc8c9acb8b7fcbd86374231452000",
+                  "0x37384cb76506b2d6433c759729078f933f297913770000",
+                  "0x6d2376279b2e6f68804b4d9323962ba644b5c1a500000",
+                  "0xaca5a6cc4724d83c5463bcbc54bd09dfbbd32b000000",
+                  "0xd5374846a20cbe8e0643b89c9b62791b903d0000000",
+                  "0xc5f30f52e2e860481523e863fcf9822a7500000000",
+                  "0x81e36e06a9e7a4a0ccbc0b6b8e5c6667000000000",
+                  "0x35afd7024c94d1fb9f84479a13120d0000000000",
+                  "0xa8270c912ceea30d53ac3a6529d00000000000"
+                ],
+                "normalization": "positive_primitive",
+                "order": "ascending"
+              },
+              "proof": "descartes",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_true_shape",
+              "tail": {
+                "exponents": [
+                  "0x1",
+                  "0x2",
+                  "0x4"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x1"
+                ],
+                "h": [
+                  "0x1f",
+                  "0x1e"
+                ],
+                "q": [
+                  "0x4f80ded414be191dddf",
+                  "0x613b62c597707ef0000"
+                ],
+                "ratio": [
+                  "0xd",
+                  "0x7"
+                ],
+                "sign": -1
+              },
+              "variations": 0
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_true_shape",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "descartes",
+              "status": "certified_true_shape",
+              "tail_sign": -1
+            },
+            "verified": true
+          },
+          "b_tail_minus_one": {
+            "certificate": {
+              "attempt": null,
+              "input": {
+                "b": "0x3",
+                "d": "0x10",
+                "p": [
+                  "0x1",
+                  "0x20"
+                ],
+                "s": [
+                  "0x7",
+                  "0x3"
+                ],
+                "t": [
+                  "0xd",
+                  "0x3"
+                ]
+              },
+              "proof": "tail_limit",
+              "route": "descartes_first",
+              "schema_version": 1,
+              "status": "certified_false_tail_limit",
+              "tail": {
+                "exponents": [
+                  "0x1",
+                  "0x2",
+                  "0x3"
+                ],
+                "gap": [
+                  "0x2",
+                  "0x1"
+                ],
+                "h": [
+                  "0x1f",
+                  "0x1e"
+                ],
+                "q": [
+                  "0x4f80ded414be191dddf",
+                  "0x613b62c597707ef0000"
+                ],
+                "ratio": [
+                  "0xd",
+                  "0x7"
+                ],
+                "sign": 1
+              }
+            },
+            "expected": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "independent_replay": {
+              "checked_through": 0,
+              "counterexample": false,
+              "reason": null,
+              "status": "certified_false_tail_limit",
+              "witness_replay": null
+            },
+            "observed": {
+              "checked_through": null,
+              "proof": "tail_limit",
+              "status": "certified_false_tail_limit",
+              "tail_sign": 1
+            },
+            "verified": true
+          },
+          "d": 16,
+          "exact_source_tail_power": {
+            "b_tail": "3787637171564367393086465920365143360240465716703886072136286724475307621650374674937119618893/4273028754141793314240878866660800000000000000000000000000000000000000000000000000000000000000",
+            "b_tail_minus_one": "161414655113620917637599160696434345435926949877775355454929643728681043/148897360410162018411607200000000000000000000000000000000000000000000000"
+          },
+          "expected_shift": 4,
+          "gap": "2",
+          "load": "1/2",
+          "observed_shift": 4,
+          "s": "7/3",
+          "theorem": "integer_shape_gap",
+          "verified": true
+        }
+      ],
+      "verified": true
+    },
+    "ternary_ratio": {
+      "expected": "23/24",
+      "observed": "23/24",
+      "verified": true
+    }
+  },
+  "config_sha256": "6494328372c724cd1fc111368bd831d75274b5f2a3dede32d12bf349b9ee1f75",
+  "decisions": 21,
+  "prefix_terms": 1478,
+  "schema_version": 1,
+  "verified": true
+}

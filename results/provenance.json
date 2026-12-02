@@ -1,0 +1,90 @@
+{
+  "attachments": {
+    "catalan_research_reproducibility.zip": {
+      "original": "docs/catalan_research_reproducibility.zip",
+      "path": "inputs/catalan_research_reproducibility.zip",
+      "sha256": "16274c24f4585e9fdb161aaf04b389e12bcfa9251f4ca03045ca71ce458a7069",
+      "size_bytes": 374043
+    },
+    "catalan_transport_note.pdf": {
+      "original": "docs/catalan_transport_note.pdf",
+      "path": "inputs/catalan_transport_note.pdf",
+      "sha256": "c9446d405a533fd8880632a2b6601c5275124d7ec68d15a61e2ea196f4ce2f22",
+      "size_bytes": 440436
+    }
+  },
+  "members": {
+    "README.txt": {
+      "path": "inputs/package/README.txt",
+      "sha256": "500de2a042cd04826de7206389efaa1efea8adb16e40d8c97afa3b47f24c3d48",
+      "size_bytes": 2353
+    },
+    "catalan_order.pdf": {
+      "path": "inputs/package/catalan_order.pdf",
+      "sha256": "01deaf50aae55eb1eac055b58a951b58f7d7c8c030821f73e31021b8130bed9b",
+      "size_bytes": 26037
+    },
+    "catalan_order.png": {
+      "path": "inputs/package/catalan_order.png",
+      "sha256": "8280e05d59c0c30514a217d87cc7b18cf4b6196a1bce101d1d74f0e1c4d7291b",
+      "size_bytes": 135106
+    },
+    "catalan_tail_scan.csv": {
+      "path": "inputs/package/catalan_tail_scan.csv",
+      "sha256": "d20c5824509df049c6d9091759728095cef05b1d0f056eed3e09cba5808e8644",
+      "size_bytes": 309644
+    },
+    "catalan_transport_note.tex": {
+      "path": "inputs/package/catalan_transport_note.tex",
+      "sha256": "a225e4641efe3b0274a158af3952f4a13ff1f8481a18e3b12385b5320d3e2d61",
+      "size_bytes": 26514
+    },
+    "extension_results.json": {
+      "path": "inputs/package/extension_results.json",
+      "sha256": "683c5ee9d2d705a7c7ca45ff620e59525bad2de564564b45cd5d94c20c971b96",
+      "size_bytes": 10099
+    },
+    "fuss_poisson_appendix.tex": {
+      "path": "inputs/package/fuss_poisson_appendix.tex",
+      "sha256": "70cfb725ad49ae5956097f004bd364eacd207d38d6224b169bb8b615cf991cc7",
+      "size_bytes": 13662
+    },
+    "make_figures.py": {
+      "path": "inputs/package/make_figures.py",
+      "sha256": "eb1997432e02f0565025f7c892b7a2ade9e0f399b505582c996b61f8c14dc8c2",
+      "size_bytes": 3753
+    },
+    "scaling_limit.pdf": {
+      "path": "inputs/package/scaling_limit.pdf",
+      "sha256": "3ddc8676350e8784bf58a2c710b260912c5b35691d1e6072452221ca9da4ba11",
+      "size_bytes": 16537
+    },
+    "scaling_limit.png": {
+      "path": "inputs/package/scaling_limit.png",
+      "sha256": "2ba808dc59cac65787928b699df8e5518779fa3f420baf410aad1d9590b12cea",
+      "size_bytes": 55970
+    },
+    "verification_results.json": {
+      "path": "inputs/package/verification_results.json",
+      "sha256": "b60bb3497c8f3d2aa3004e950f68487d3dcac61ffa8d9e2e07c2e89afb1d0f1a",
+      "size_bytes": 24850
+    },
+    "verification_summary.txt": {
+      "path": "inputs/package/verification_summary.txt",
+      "sha256": "ab637cd3d3c5d9105a4eac039ec52b6fcd2a2b974c077d0f5aaa03a568984ac7",
+      "size_bytes": 1117
+    },
+    "verify_catalan.py": {
+      "path": "inputs/package/verify_catalan.py",
+      "sha256": "4538d44979af4569fdd304c42dd1378bcf1b2ce557bafa644bc14cb91682927b",
+      "size_bytes": 16410
+    },
+    "verify_extensions.py": {
+      "path": "inputs/package/verify_extensions.py",
+      "sha256": "cb92e7246ae469afbc507c118f86a0820258f39d6a2765331e6e5a8951300bdd",
+      "size_bytes": 9137
+    }
+  },
+  "package_source_date": "2026-10-31",
+  "schema_version": 1
+}
