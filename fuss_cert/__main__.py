@@ -10,7 +10,8 @@ from .artifacts import require_distinct_paths, write_json
 from .controls import SMOKE_EVIDENCE, smoke
 from .derivations import EVIDENCE_FILENAME, derive
 from .report import report
-from .run import inspect_target, supervise_stage
+from .protocol import CALIBRATION_EVIDENCE
+from .run import calibrate, inspect_target, supervise_stage
 from .source import SOURCE_COMPARISON, require_source_assertions, source_check, stage_inputs
 
 
@@ -41,12 +42,27 @@ def main(argv: list[str] | None = None) -> int:
     smoke_cmd.add_argument("--config", type=Path, required=True)
     smoke_cmd.add_argument("--out", type=Path, required=True)
 
+    calibration_cmd = commands.add_parser("calibrate", help="measure the fixed pilot and select the affordable tier")
+    calibration_cmd.add_argument("--config", type=Path, required=True)
+    calibration_cmd.add_argument("--out", type=Path, required=True)
+    calibration_cmd.add_argument("--results", type=Path)
+
     report_cmd = commands.add_parser("report", help="write the study status from the ledger")
     report_cmd.add_argument("--results", type=Path, required=True)
     report_cmd.add_argument("--out", type=Path, required=True)
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "calibrate":
+            ledger = args.results / "ledger.jsonl" if args.results is not None else None
+            try:
+                result = calibrate(args.config, args.out, ledger=ledger)
+            except (KeyError, TypeError) as error:
+                raise ValueError(f"unusable calibration configuration or evidence ({error})") from error
+            decision = result["selection"]
+            print(f"Calibration selected {decision['tier']} ({decision['status']}). "
+                  f"Evidence saved to {args.out / CALIBRATION_EVIDENCE}")
+            return 0
         if args.command == "source-check":
             require_source_assertions(sys.flags.optimize, os.environ.get("PYTHONOPTIMIZE", ""))
             evidence = args.out / SOURCE_COMPARISON

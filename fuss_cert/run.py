@@ -18,6 +18,10 @@ from .artifacts import require_distinct_paths, write_json
 from .case import Case
 from .controls import SMOKE_DECISION_LIMIT, SMOKE_PREFIX_LIMIT
 from .ledger import append_event, reconcile_reservations
+from .protocol import (
+    calibrate, calibration_summary, canonical, cases, project, scheduled_decisions,
+    select_repeats, select_tier,
+)
 from .runner import (
     CONSTRUCTIVE_SECONDS, CORRECTNESS_SECONDS, EXPERIMENT_SECONDS, MAX_NEW_DISK_BYTES,
     MAX_SOLVER_DECISIONS, MAX_TOTAL_PREFIX_TERMS, MIN_FREE_DISK_BYTES, REPORTING_SECONDS,
