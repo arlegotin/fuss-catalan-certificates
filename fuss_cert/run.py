@@ -15,6 +15,7 @@ import time
 from uuid import uuid4
 
 from .artifacts import require_distinct_paths, write_json
+from .controls import SMOKE_DECISION_LIMIT, SMOKE_PREFIX_LIMIT
 from .ledger import append_event, read_events
 from .worker import GIB, POLL_SECONDS, Limits, Outcome, project_bytes, supervise
 
@@ -23,6 +24,9 @@ EXPERIMENT_SECONDS = 14_400
 STOP_NEW_JOBS_SECONDS = 12_000
 REPORTING_SECONDS = 3_600
 CONSTRUCTIVE_SECONDS = 900
+CORRECTNESS_SECONDS = 1_200
+MAX_SOLVER_DECISIONS = 1_200
+MAX_TOTAL_PREFIX_TERMS = 200_000
 MAX_NEW_DISK_BYTES = 2 * GIB
 MIN_FREE_DISK_BYTES = 4 * GIB
 
@@ -169,24 +173,34 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
             return 1
         start = time.monotonic()
         events = read_events(ledger)
-        is_report = command[0] == "report"
-        stage_context = {"stage": command[0], "phase": "reporting" if is_report else "constructive"}
+        stage_name = command[0]
+        is_report = stage_name == "report"
+        correctness = stage_name in ("source-check", "smoke")
+        study_phase = "correctness" if correctness else "constructive"
+        stage_context = {"stage": stage_name, "phase": "reporting" if is_report else study_phase}
         stopped = None
         baseline = None
         if is_report:
             spent = sum(entry["elapsed_seconds"] for entry in events if entry.get("phase") == "reporting")
             remaining = REPORTING_SECONDS - spent
         else:
-            stage_context["gate"] = 1
+            gate = 2 if correctness else 1
+            gate_seconds = CORRECTNESS_SECONDS if correctness else CONSTRUCTIVE_SECONDS
+            stage_context["gate"] = gate
             spent = sum(entry["elapsed_seconds"] for entry in events if entry.get("phase") != "reporting")
-            constructive_spent = sum(entry["elapsed_seconds"] for entry in events if
-                                     entry.get("phase") == "constructive"
-                                     or (entry.get("phase") is None and entry.get("gate") == 1))
-            remaining = min(EXPERIMENT_SECONDS - spent, CONSTRUCTIVE_SECONDS - constructive_spent)
+            gate_spent = sum(entry["elapsed_seconds"] for entry in events if
+                             entry.get("phase") == study_phase
+                             or (entry.get("phase") is None and entry.get("gate") == gate))
+            remaining = min(EXPERIMENT_SECONDS - spent, gate_seconds - gate_spent)
             if spent >= STOP_NEW_JOBS_SECONDS:
                 stopped = "experimental launch cap reached"
-            elif constructive_spent >= CONSTRUCTIVE_SECONDS:
-                stopped = "constructive stage budget exhausted"
+            elif gate_spent >= gate_seconds:
+                stopped = f"{study_phase} stage budget exhausted"
+            elif stage_name == "smoke" and (
+                sum(entry["decisions"] for entry in events) + SMOKE_DECISION_LIMIT > MAX_SOLVER_DECISIONS
+                or sum(entry["prefix_terms"] for entry in events) + SMOKE_PREFIX_LIMIT > MAX_TOTAL_PREFIX_TERMS
+            ):
+                stopped = "correctness controls exceed remaining decision or prefix allowance"
             else:
                 baseline = next(
                     (entry["disk_baseline_bytes"] for entry in events
@@ -197,6 +211,7 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
                     baseline = project_bytes(Path.cwd())
         attempt = uuid4().hex
         stderr = results / "stage-stderr" / f"{attempt}.log"
+        stdout = results / "stage-stdout" / f"{attempt}.log" if correctness else None
         try:
             maximum_rss = _memory_cap(_physical_ram())
         except (AttributeError, OSError, ValueError):
@@ -211,7 +226,7 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
         else:
             outcome = supervise(
                 [sys.executable, "-m", "fuss_cert", "--_worker", *command],
-                stderr=stderr, disk_root=Path.cwd(),
+                stderr=stderr, stdout=stdout, disk_root=Path.cwd(),
                 limits=Limits(
                     deadline=start + max(0, remaining),
                     rss_bytes=maximum_rss,
@@ -222,10 +237,22 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
             )
         charges = asdict(outcome)
         charges["elapsed_seconds"] = time.monotonic() - start
+        if stage_name == "smoke" and stopped is None and outcome.returncode is not None:
+            try:
+                smoke_record = json.loads(evidence.read_text(encoding="utf-8"))
+                for key, limit in (("decisions", SMOKE_DECISION_LIMIT), ("prefix_terms", SMOKE_PREFIX_LIMIT)):
+                    count = smoke_record[key]
+                    if type(count) is not int or not 0 <= count <= limit:
+                        raise ValueError(f"invalid smoke charge {key}")
+                    charges[key] = count
+            except (OSError, KeyError, ValueError):
+                charges.update(decisions=SMOKE_DECISION_LIMIT, prefix_terms=SMOKE_PREFIX_LIMIT,
+                               accounting="conservative smoke charge because exact usage was unavailable")
         append_event(
             ledger, event="stage_outcome", attempt_id=attempt,
             stderr=str(stderr) if stderr.exists() else None,
-            evidence=[str(evidence)] if outcome.status == "complete" else [],
+            stdout=str(stdout) if stdout is not None and stdout.exists() else None,
+            evidence=[str(evidence)] if evidence.is_file() else [],
             **stage_context, **charges,
         )
         if outcome.status != "complete":
@@ -233,4 +260,6 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
                 print(stderr.read_text(encoding="utf-8", errors="replace"), file=sys.stderr, end="")
             print(f"{command[0]}: {outcome.reason}", file=sys.stderr)
             return 1
+        if stdout is not None and stdout.exists():
+            print(stdout.read_text(encoding="utf-8", errors="replace"), end="")
     return 0

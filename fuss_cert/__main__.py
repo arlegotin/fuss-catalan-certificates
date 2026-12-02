@@ -1,15 +1,17 @@
 """Command line entry point for the certificate study."""
 
 import argparse
+import os
 from pathlib import Path
 import sys
 from zipfile import BadZipFile
 
 from .artifacts import require_distinct_paths, write_json
+from .controls import SMOKE_EVIDENCE, smoke
 from .derivations import EVIDENCE_FILENAME, derive
 from .report import report
 from .run import inspect_target, supervise_stage
-from .source import stage_inputs
+from .source import SOURCE_COMPARISON, require_source_assertions, source_check, stage_inputs
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -31,12 +33,32 @@ def main(argv: list[str] | None = None) -> int:
     derive_cmd.add_argument("--out", type=Path, required=True)
     derive_cmd.add_argument("--results", type=Path, default=Path("results"))
 
+    source_cmd = commands.add_parser("source-check", help="reproduce and compare the archived outputs")
+    source_cmd.add_argument("--package", type=Path, required=True)
+    source_cmd.add_argument("--out", type=Path, required=True)
+
+    smoke_cmd = commands.add_parser("smoke", help="run the fixed correctness controls")
+    smoke_cmd.add_argument("--config", type=Path, required=True)
+    smoke_cmd.add_argument("--out", type=Path, required=True)
+
     report_cmd = commands.add_parser("report", help="write the study status from the ledger")
     report_cmd.add_argument("--results", type=Path, required=True)
     report_cmd.add_argument("--out", type=Path, required=True)
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "source-check":
+            require_source_assertions(sys.flags.optimize, os.environ.get("PYTHONOPTIMIZE", ""))
+            evidence = args.out / SOURCE_COMPARISON
+        elif args.command == "smoke":
+            evidence = args.out / SMOKE_EVIDENCE
+        if args.command in ("source-check", "smoke"):
+            require_distinct_paths(evidence, args.out.parent / "ledger.jsonl")
+            if evidence.exists() or evidence.is_symlink():
+                raise ValueError(f"{evidence}: use a new output directory to preserve the preceding run")
+            if not args._worker:
+                return supervise_stage(argv, results=args.out.parent, evidence=evidence)
+
         if not args._worker:
             if args.command == "stage":
                 return supervise_stage(argv, results=args.provenance.parent, evidence=args.provenance)
@@ -54,6 +76,16 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "derive":
             require_distinct_paths(args.out / EVIDENCE_FILENAME, args.results / "ledger.jsonl")
             derive(args.out)
+        elif args.command == "source-check":
+            source_report = source_check(args.package, args.out)
+            if not source_report["exact_match"]:
+                raise ValueError(f"source reproduction discrepancy recorded in {evidence}")
+            print(f"Source comparison recorded in {evidence}")
+        elif args.command == "smoke":
+            smoke_report = smoke(args.config, args.out)
+            if not smoke_report["verified"]:
+                raise ValueError(f"correctness control failed, see {evidence}")
+            print(f"Correctness controls recorded in {evidence}")
         else:
             report(args.results, args.out)
     except (OSError, ValueError, BadZipFile) as error:

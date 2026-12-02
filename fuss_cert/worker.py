@@ -1,5 +1,6 @@
 """Supervise one local subprocess group with sampled resource limits."""
 
+from contextlib import nullcontext
 import ctypes
 from dataclasses import dataclass
 import errno
@@ -111,7 +112,8 @@ def _stop_group(group: int) -> None:
         pass
 
 
-def supervise(command: list[str], *, stderr: Path, disk_root: Path, limits: Limits) -> Outcome:
+def supervise(command: list[str], *, stderr: Path, disk_root: Path, limits: Limits,
+              stdout: Path | None = None) -> Outcome:
     """Sample group RSS and disk every 100 ms and reap the primary worker."""
     start = monotonic()
     if start >= limits.deadline:
@@ -133,9 +135,11 @@ def supervise(command: list[str], *, stderr: Path, disk_root: Path, limits: Limi
             return Outcome("monitor_error", monotonic() - start, reason=str(error))
 
     stderr.parent.mkdir(parents=True, exist_ok=True)
-    with stderr.open("wb") as file:
+    if stdout is not None:
+        stdout.parent.mkdir(parents=True, exist_ok=True)
+    with stderr.open("wb") as file, (stdout.open("wb") if stdout else nullcontext()) as output:
         try:
-            process = subprocess.Popen(command, stderr=file, start_new_session=True)
+            process = subprocess.Popen(command, stdout=output, stderr=file, start_new_session=True)
         except OSError as error:
             return Outcome("launch_error", monotonic() - start, reason=str(error))
 
