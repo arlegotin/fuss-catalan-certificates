@@ -40,7 +40,7 @@ def _last_stderr_line(path: Path) -> str:
     return ""
 
 
-def report(results: Path, out: Path, *, protocol_path: Path | None = None) -> None:
+def report(results: Path, out: Path, *, protocol_path: Path | None = None, administrative: bool = False) -> None:
     ledger = results / "ledger.jsonl"
     require_distinct_paths(out, ledger)
     events = read_events(ledger)
@@ -90,6 +90,11 @@ def report(results: Path, out: Path, *, protocol_path: Path | None = None) -> No
         start = starts.get(blocker.get("attempt_id"), {})
         command = start.get("argv", [blocker["stage"]])
         lines.append(f"Blocked command: `python -m fuss_cert {shlex.join(command)}`.")
+    if administrative:
+        lines.extend(["", "Ledger-only report. The shared 40-minute evidence replay and reporting reserve is exhausted.",
+                      f"Ledger: `{ledger}`", ""])
+        write_text(out, "\n".join(lines))
+        return
     if blocker.get("stderr"):
         evidence.append(blocker["stderr"])
         diagnostic = _last_stderr_line(Path(blocker["stderr"]))
@@ -100,6 +105,7 @@ def report(results: Path, out: Path, *, protocol_path: Path | None = None) -> No
     protocol, digest, calibration, phases, _ = study_inputs(reader, protocol_path)
     replay = _load_replay(reader, digest)
     summary = analyze_phases(phases, replay)
+    lines += _replayed_findings(summary, replay)
     claims = claim_rows(reader.gates, summary, replay)
     tables = out.with_suffix(".tables")
     files = _file_rows(reader, replay)
@@ -152,6 +158,29 @@ def report(results: Path, out: Path, *, protocol_path: Path | None = None) -> No
     if len(content.encode("utf-8")) > MAX_EARLY_REPORT_BYTES:
         raise ValueError(f"early report exceeds its {MAX_EARLY_REPORT_BYTES}-byte output allowance")
     write_text(out, content)
+
+
+def _replayed_findings(summary, replay):
+    if replay.get("status") not in {"passed", "inconclusive"}:
+        return []
+    coverage = {row["phase"]: row for row in summary["coverage"] if row["dimension"] == "all"}
+    main = coverage.get("main", {})
+    lines = []
+    if positive := main.get("matched_positive"):
+        lines.append(f"Both routes certified {positive} of {main['scheduled']} scheduled original main cases at the "
+                     "tail-admissible candidate shift, with exact rejection at the adjacent lower shift.")
+    cases = {item["case_id"] for item in summary["witnesses"]}
+    if cases:
+        description = "case with a verified finite reversal" if len(cases) == 1 else "cases with verified finite reversals"
+        lines.append(f"Independent replay confirmed {len(cases)} distinct exact {description}.")
+    elif (replay["status"] == "passed" and main and main["matched_verified"] == main["scheduled"]
+          and not any(phase["disagreements"] for phase in summary["phases"])):
+        all_complete = (set(coverage) == {"calibration", "main", "stress"}
+                        and all(row["matched_verified"] == row["scheduled"] for row in coverage.values()))
+        scope = ("original probability cases across calibration, main and stress"
+                 if all_complete else "original main matrix")
+        lines.append(f"The fully replayed {scope} yielded 0 verified finite counterexamples.")
+    return ["", *lines] if lines else []
 
 
 def _load_replay(reader, digest):

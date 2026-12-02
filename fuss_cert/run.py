@@ -180,17 +180,22 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
         stage_context = {"stage": stage_name, "phase": "reporting" if is_report else study_phase}
         stopped = None
         baseline = None
+        administrative_report = False
         if is_report:
             spent = sum(entry["elapsed_seconds"] for entry in events
                         if entry.get("phase") == "reporting" or entry.get("gate") == 7)
             from .evidence import RESERVE_SECONDS
-            remaining = min(REPORTING_SECONDS, RESERVE_SECONDS) - spent
+            ordinary_limit = min(REPORTING_SECONDS, RESERVE_SECONDS)
+            remaining = ordinary_limit - spent
             if remaining <= 0:
                 if stage_name == "verify-all":
                     stopped = "the 40-minute evidence replay and reporting reserve is exhausted"
                 else:
-                    # A small administrative report can still document why evidence work stopped.
-                    remaining = min(30, REPORTING_SECONDS - spent)
+                    remaining = min(REPORTING_SECONDS, ordinary_limit + 30) - spent
+                    if remaining <= 0:
+                        stopped = "the administrative reporting grace is exhausted"
+                    else:
+                        administrative_report = True
         else:
             gate = 2 if correctness else 1
             gate_seconds = CORRECTNESS_SECONDS if correctness else CONSTRUCTIVE_SECONDS
@@ -241,8 +246,11 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
         if stopped:
             outcome = Outcome("budget_limit", time.monotonic() - start, reason=stopped)
         else:
+            worker_options = ["--_worker"]
+            if administrative_report:
+                worker_options.append("--_administrative-report")
             outcome = supervise(
-                [sys.executable, "-m", "fuss_cert", "--_worker", *command],
+                [sys.executable, "-m", "fuss_cert", *worker_options, *command],
                 stderr=stderr, stdout=stdout, disk_root=Path.cwd(), pass_fds=(lock.fileno(),),
                 limits=Limits(
                     deadline=start + reserved_seconds,

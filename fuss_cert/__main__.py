@@ -24,6 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     parser = argparse.ArgumentParser(prog="python -m fuss_cert")
     parser.add_argument("--_worker", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--_administrative-report", action="store_true", help=argparse.SUPPRESS)
     commands = parser.add_subparsers(dest="command", required=True)
 
     stage = commands.add_parser("stage", help="verify and copy the original inputs")
@@ -158,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
                                  "inconclusive": "Some evidence could not be independently replayed."}[replay["status"]],
                          evidence=[{"path": str(receipt), "sha256": sha256(receipt.read_bytes()).hexdigest()}])
         else:
-            report(args.results, args.out, protocol_path=args.protocol)
+            report(args.results, args.out, protocol_path=args.protocol, administrative=args._administrative_report)
     except (OSError, ValueError, BadZipFile) as error:
         print(f"{args.command}: {error}", file=sys.stderr)
         return 1

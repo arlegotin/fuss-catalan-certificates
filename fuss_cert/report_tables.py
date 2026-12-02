@@ -82,7 +82,8 @@ def _coverage(phase, case_rows, decisions):
             statuses = [row["effective_status"] for row in rows]
             verdict = next(iter(known.values()), {})
             bucket.update(scheduled=1, attempted=any(row.get("active_attempt_id") for row in rows),
-                          any_verified=bool(known), matched_verified=agreement, disagreements=conflict,
+                          any_verified=bool(known), matched_verified=agreement,
+                          matched_positive=int(agreement and verdict.get("truth") is True), disagreements=conflict,
                           both_complete=sum(status == "complete" for status in statuses) == len(ROUTES),
                           missing_routes=sum(not row.get("active_attempt_id") for row in rows),
                           exact_order_supported=(not conflict and verdict.get("truth") is True),

@@ -356,3 +356,68 @@ class FinalReportTests(unittest.TestCase):
             report_start = next(event for event in read_events(ledger)
                                 if event["event"] == "stage_start" and event["stage"] == "report")
             self.assertLessEqual(report_start["reserved_seconds"], 30)
+
+    def test_report_leads_with_replayed_brackets_and_unique_witness_cases(self):
+        from unittest.mock import patch
+        from fuss_cert.report import report
+
+        shortcut, reference = "descartes_first", "root_reference"
+        for state in ("complete", "missing", "witness"):
+            with self.subTest(state=state), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                results = root / "results"
+                append_event(results / "ledger.jsonl", event="gate", gate=4, status="passed")
+                rows = [execution("positive", shortcut, "complete", attempts=[attempted("p1")]),
+                        execution("positive", reference, "complete", attempts=[attempted("p2")])]
+                checked = {name: {"status": "verified", "decision": {"shifts": [0, 1], "truth": True}}
+                           for name in ("p1", "p2")}
+                if state == "missing":
+                    rows.append(execution("unrun", shortcut, "missing"))
+                if state == "witness":
+                    witness = {"witness_k": 8, "shift": 1, "path": "witness.json", "method": "exact"}
+                    for name, route in (("w1", shortcut), ("w2", reference)):
+                        rows.append(execution("reversal", route, "complete", attempts=[attempted(name)]))
+                        checked[name] = {"status": "verified", "decision": {"shifts": [0, 1], "truth": False},
+                                         "witness": witness}
+                phases = {"main": {"status": "complete", "executions": rows}}
+                receipt = {"status": "passed", "attempts": checked}
+                out = root / "REPORT.md"
+                with patch("fuss_cert.report.study_inputs", return_value=(None, None, None, phases, {})), patch(
+                    "fuss_cert.report._load_replay", return_value=receipt,
+                ):
+                    report(results, out)
+                lead = out.read_text().split("## Claim verdicts")[0]
+                self.assertIn("1 of " + ("1" if state == "complete" else "2") + " scheduled original main cases", lead)
+                self.assertIn("exact rejection at the adjacent lower shift", lead)
+                if state == "complete":
+                    self.assertIn("0 verified finite counterexamples", lead)
+                elif state == "witness":
+                    self.assertIn("1 distinct exact case with a verified finite reversal", lead)
+                else:
+                    self.assertNotIn("0 verified finite counterexamples", lead)
+
+    def test_emergency_reporting_grace_is_cumulative_and_ledger_only(self):
+        from fuss_cert.evidence import RESERVE_SECONDS
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            results = root / "results"
+            ledger = results / "ledger.jsonl"
+            out = root / "REPORT.md"
+            append_event(ledger, event="gate", gate=3, status="stopped", reason="projection cap")
+            append_event(ledger, event="manual", phase="reporting", elapsed_seconds=RESERVE_SECONDS + 27)
+            command = [sys.executable, "-m", "fuss_cert", "report", "--results", str(results)]
+            subprocess.run([*command, "--out", str(out)], capture_output=True, text=True, check=True)
+            content = out.read_text()
+            self.assertIn("Ledger-only report", content)
+            self.assertIn("projection cap", content)
+            self.assertNotIn("## Claim verdicts", content)
+            report_starts = [event for event in read_events(ledger)
+                             if event["event"] == "stage_start" and event["stage"] == "report"]
+            self.assertLessEqual(report_starts[-1]["reserved_seconds"], 3)
+            append_event(ledger, event="manual", phase="reporting", elapsed_seconds=3)
+            second = root / "retry.md"
+            completed = subprocess.run([*command, "--out", str(second)], capture_output=True, text=True, check=False)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn("administrative reporting grace is exhausted", completed.stderr)
+            self.assertFalse(second.exists())
