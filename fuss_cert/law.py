@@ -26,6 +26,7 @@ class Budget:
     max_shift_search_comparisons: int = 64
     max_prefix_endpoint: int = 10_000
     max_total_prefix_terms: int = 200_000
+    root_phase_seconds: float = 45
     shift_search_comparisons: int = field(default=0, init=False)
     prefix_terms: int = field(default=0, init=False)
     peak_integer_bits: int = field(default=0, init=False)
@@ -37,6 +38,9 @@ class Budget:
         for name in ("max_integer_bits", "max_polynomial_coefficient_bits", "max_shift",
                      "max_shift_search_comparisons", "max_prefix_endpoint", "max_total_prefix_terms"):
             _nonnegative_integer(getattr(self, name), name)
+        if (type(self.root_phase_seconds) not in (int, float)
+                or not isfinite(self.root_phase_seconds) or self.root_phase_seconds < 0):
+            raise ValueError("root phase allowance must be finite and nonnegative")
 
     def check_time(self) -> None:
         if monotonic() >= self.deadline:

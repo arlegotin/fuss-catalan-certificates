@@ -6,9 +6,9 @@ from math import gcd, lcm, prod
 import re
 from time import monotonic
 
-from .certify import INCOMPLETE_STATUSES, PROVED_STATUSES, ROUTES
+from .certify import INCOMPLETE_STATUSES, PROVED_STATUSES, ROOT_FALLBACK_REASONS, ROUTES
 from .law import Budget, ResourceLimit, coefficient, parse_rational, validate_case
-from .polynomial import _add, _mul, _power
+from .polynomial import RootChart, RootInterval, SignSample, _add, _mul, _power
 
 
 @dataclass(frozen=True)
@@ -64,6 +64,27 @@ def _fraction(value, budget: Budget) -> Fraction:
 
 def _encoded(value: Fraction) -> list[str]:
     return [hex(value.numerator), hex(value.denominator)]
+
+
+def _decode_root_chart(record, budget) -> RootChart:
+    _require(type(record) is dict and record.keys() == {"origin_multiplicity", "roots", "samples"},
+             "malformed root chart")
+    _require(type(record["roots"]) is list and type(record["samples"]) is list,
+             "malformed chart roots or samples")
+    roots, samples = [], []
+    for root in record["roots"]:
+        _require(type(root) is dict and root.keys() == {"kind", "lower", "upper", "multiplicity"},
+                 "malformed root isolator")
+        lower = _fraction(root["lower"], budget)
+        upper = _fraction(root["upper"], budget)
+        _require_match(root["kind"], "point" if lower == upper else "open",
+                       "isolator kind disagrees with endpoints")
+        roots.append(RootInterval(lower, upper, _int(root["multiplicity"], budget)))
+    for sample in record["samples"]:
+        _require(type(sample) is dict and sample.keys() == {"point", "sign"},
+                 "malformed root gap sample")
+        samples.append(SignSample(_fraction(sample["point"], budget), sample["sign"]))
+    return RootChart(_int(record["origin_multiplicity"], budget), tuple(roots), tuple(samples))
 
 
 def _independent_tail(case, budget):
@@ -179,6 +200,12 @@ def _horner(coeffs, point, budget):
 def _check_suffix(suffix, coeffs, shift, budget) -> int:
     _require(type(suffix) is dict, "malformed suffix evidence")
     cutoff = _int(suffix["cutoff"], budget)
+    if suffix["kind"] == "root":
+        _require(suffix.keys() == {"kind", "cutoff", "chart"}, "malformed root suffix")
+        _require(cutoff >= 1, "cutoff must be positive")
+        budget.check_prefix_endpoint(cutoff + shift)
+        _check_root_cutoff(coeffs, suffix["chart"], cutoff, budget)
+        return cutoff
     _require(cutoff >= 1 and not cutoff & (cutoff - 1), "cutoff must be a positive power of two")
     budget.check_prefix_endpoint(cutoff + shift)
     positive = (0,) * (len(coeffs) - 1) + (coeffs[-1],)
@@ -287,8 +314,21 @@ def _verify_prefix(case, cutoff, gap, r, alpha, budget):
 
 
 def _verify_root_proof(coeffs, chart, budget) -> bool:
-    """Task 5 independently checks an exact root chart and one-trough conclusion."""
-    raise ResourceLimit("blocked_dependency", "independent root chart replay is unavailable")
+    try:
+        from .sturm import verify_chart
+    except ImportError as exc:
+        raise ResourceLimit("blocked_dependency", "independent root chart replay is unavailable") from exc
+    chart = _decode_root_chart(chart, budget)
+    return verify_chart(coeffs, chart, budget=budget) and chart.one_trough
+
+
+def _check_root_cutoff(coeffs, chart, cutoff, budget):
+    try:
+        from .sturm import verify_root_cutoff
+    except ImportError as exc:
+        raise ResourceLimit("blocked_dependency", "independent root chart replay is unavailable") from exc
+    _require(verify_root_cutoff(coeffs, chart, cutoff, budget=budget),
+             "root cutoff lacks a complete chart and a positive last ray")
 
 
 def verify_certificate(record, expected_case=None, *, budget: Budget | None = None,
@@ -368,6 +408,13 @@ def _verify_claim(record, case, route, budget):
         _require(record.keys() == base_keys | {"witness"}, "malformed finite control evidence")
         method = _verify_witness(record["witness"], case, gap, r, alpha, budget)
         return _conclusion(status, "certified_false_finite", witness_replay=method)
+    if "root_fallback" in record:
+        reason = record["root_fallback"]
+        _require(type(reason) is str and reason in ROOT_FALLBACK_REASONS,
+                 "invalid root fallback reason")
+        _require(reason != "blocked_dependency" or route == "descartes_first",
+                 "unavailable root dependency blocks the paired reference")
+        base_keys.add("root_fallback")
     cutoff = _check_suffix(record["suffix"], coeffs, case[-1], budget)
     if proof == "prefix_witness":
         _require(record.keys() == base_keys | {"suffix", "witness"}, "malformed prefix witness")

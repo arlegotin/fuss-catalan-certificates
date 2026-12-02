@@ -23,6 +23,7 @@ PROVED_STATUSES = frozenset({
 INCOMPLETE_STATUSES = frozenset({
     "unresolved_time", "unresolved_memory", "unresolved_size", "blocked_dependency", "invalid",
 })
+ROOT_FALLBACK_REASONS = frozenset({"unresolved_time", "blocked_dependency", "multiple_troughs"})
 
 
 @dataclass(frozen=True)
@@ -182,32 +183,55 @@ def decide(d, s, t, p, b, route, budget: Budget, *, attempt=None, timings=None,
         with _measure(timings, "polynomial"):
             coeffs = ratio_polynomial(*case[:3], b, budget=budget)
             record["polynomial"] = _polynomial(coeffs)
+        chart = None
         if not _force_prefix:
             if route == "descartes_first":
                 with _measure(timings, "shortcut"):
                     count = variations(coeffs)
                 if count <= 1:
                     return _success(record, "certified_true_shape", "descartes", variations=count)
-            with _measure(timings, "root"):
-                chart = polynomial._root_proof(coeffs, budget)
-            if chart is not None:
-                return _success(record, "certified_true_shape", "root", chart=chart)
+            try:
+                with _measure(timings, "root"):
+                    chart = polynomial.root_chart(coeffs, budget)
+            except ResourceLimit as exc:
+                if (exc.status != "unresolved_time"
+                        and not (exc.status == "blocked_dependency" and route == "descartes_first")):
+                    raise
+                record["root_fallback"] = exc.status
+            else:
+                if chart.one_trough:
+                    return _success(record, "certified_true_shape", "root", chart=chart.to_record())
+                record["root_fallback"] = "multiple_troughs"
 
         with _measure(timings, "prefix"):
-            return _decide_prefix(record, case, coeffs, tail.gap, budget)
+            return _decide_prefix(record, case, coeffs, tail.gap, budget, chart)
     except ResourceLimit as exc:
         return _limited(record, exc, budget, start_terms)
     except ArithmeticError as exc:
         return _success(record, "invalid", "none", reason=str(exc))
 
 
-def _decide_prefix(record: Record, case, coeffs, gap, budget: Budget) -> Record:
+def _decide_prefix(record: Record, case, coeffs, gap, budget: Budget,
+                   chart: polynomial.RootChart | None) -> Record:
     b = case[-1]
-    cutoff = dyadic_cutoff(coeffs, budget)
-    budget.check_prefix_endpoint(cutoff + b)
-    left, right = _suffix_operands(coeffs, cutoff, budget)
-    record["suffix"] = {"kind": "dyadic", "cutoff": hex(cutoff),
-                        "leading": hex(left), "negative": hex(right)}
+    try:
+        cutoff = dyadic_cutoff(coeffs, budget)
+        budget.check_prefix_endpoint(cutoff + b)
+    except ResourceLimit as exc:
+        if chart is None or exc.status != "unresolved_size":
+            raise
+        cutoff = None
+    if chart is not None and (cutoff is None or chart.cutoff < cutoff):
+        from .verify import _check_root_cutoff
+
+        cutoff = chart.cutoff
+        budget.check_prefix_endpoint(cutoff + b)
+        _check_root_cutoff(coeffs, chart, cutoff, budget)
+        record["suffix"] = {"kind": "root", "cutoff": hex(cutoff), "chart": chart.to_record()}
+    else:
+        left, right = _suffix_operands(coeffs, cutoff, budget)
+        record["suffix"] = {"kind": "dyadic", "cutoff": hex(cutoff),
+                            "leading": hex(left), "negative": hex(right)}
     if cutoff > 1:
         lower, upper = _prefixes(case, budget)
         alpha_power = _mass_power(case, gap, budget)

@@ -1,8 +1,13 @@
-"""Linear-factor construction and exact coefficient-sign certificates."""
+"""Linear-factor construction, coefficient signs, and exact root isolation."""
 
+from dataclasses import dataclass
 from fractions import Fraction
+from importlib.util import find_spec
 from itertools import chain
+import json
 from math import gcd
+import subprocess
+import sys
 from time import monotonic
 
 from .law import Budget, ResourceLimit, _nonnegative_integer, _validate_degree, validate_shape
@@ -146,6 +151,111 @@ def dyadic_cutoff(coeffs: tuple[int, ...], budget: Budget) -> int:
         cutoff *= 2
 
 
-def _root_proof(coeffs: tuple[int, ...], budget: Budget):
-    """Task 5 supplies an exact root chart, with None requesting dyadic fallback."""
-    raise ResourceLimit("blocked_dependency", "root chart production and replay are unavailable")
+@dataclass(frozen=True)
+class RootInterval:
+    lower: Fraction
+    upper: Fraction
+    multiplicity: int
+
+
+@dataclass(frozen=True)
+class SignSample:
+    point: Fraction
+    sign: int
+
+
+def _encoded(value: Fraction) -> list[str]:
+    return [hex(value.numerator), hex(value.denominator)]
+
+
+@dataclass(frozen=True)
+class RootChart:
+    """A separate origin, positive isolators, and one sample in each complementary gap."""
+
+    origin_multiplicity: int
+    roots: tuple[RootInterval, ...]
+    samples: tuple[SignSample, ...]
+
+    @property
+    def one_trough(self) -> bool:
+        return self.samples[-1].sign == 1 and all(
+            left.sign <= right.sign for left, right in zip(self.samples, self.samples[1:])
+        )
+
+    @property
+    def cutoff(self) -> int:
+        """Return the first positive integer strictly above the final isolator."""
+        return int(self.roots[-1].upper) + 1 if self.roots else 1
+
+    def to_record(self) -> dict:
+        return {
+            "origin_multiplicity": hex(self.origin_multiplicity),
+            "roots": [
+                {"kind": "point" if r.lower == r.upper else "open",
+                 "lower": _encoded(r.lower), "upper": _encoded(r.upper),
+                 "multiplicity": hex(r.multiplicity)}
+                for r in self.roots
+            ],
+            "samples": [{"point": _encoded(s.point), "sign": s.sign} for s in self.samples],
+        }
+
+
+def _root_coefficients(coeffs, budget: Budget) -> tuple[Fraction, ...]:
+    values = tuple(coeffs)
+    if any(type(value) not in (int, Fraction) for value in values):
+        raise ValueError("root coefficients must be exact integers or rationals")
+    values = tuple(Fraction(value) for value in values)
+    if not values or not values[-1]:
+        raise ValueError("expected a nonzero polynomial without trailing zeros")
+    budget.guard_polynomial_bits(*(
+        max(value.numerator.bit_length(), value.denominator.bit_length()) for value in values
+    ))
+    return values
+
+
+_ROOT_COMMAND = (sys.executable, "-m", "fuss_cert._root_worker")
+
+
+def root_chart(coeffs, budget: Budget) -> RootChart:
+    """Isolate roots in one killable child under the remaining tuple and root allowances."""
+    from .verify import _decode_root_chart
+
+    deadline = min(budget.deadline, monotonic() + budget.root_phase_seconds)
+    coeffs = _root_coefficients(coeffs, budget)
+    if find_spec("sympy") is None:
+        raise ResourceLimit("blocked_dependency", "SymPy is unavailable for exact root isolation")
+    request = json.dumps({
+        "coefficients": [_encoded(value) for value in coeffs],
+        "deadline": deadline,
+        "max_integer_bits": budget.max_integer_bits,
+        "max_polynomial_coefficient_bits": budget.max_polynomial_coefficient_bits,
+    })
+    if monotonic() >= deadline:
+        raise ResourceLimit("unresolved_time", "root isolation deadline reached before launch")
+
+    # Inherit the tuple worker's process group so its supervisor can stop both together.
+    with subprocess.Popen(_ROOT_COMMAND, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          text=True) as process:
+        try:
+            response, _ = process.communicate(request, timeout=max(0, deadline - monotonic()))
+        except subprocess.TimeoutExpired as exc:
+            raise ResourceLimit("unresolved_time", "root isolation deadline reached") from exc
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+    if monotonic() >= deadline:
+        raise ResourceLimit("unresolved_time", "root isolation deadline reached")
+    if process.returncode:
+        raise ArithmeticError(f"root worker exited with status {process.returncode}")
+
+    result = json.loads(response)
+    observed_bits = result["peak_integer_bits"]
+    budget.guard_bits(observed_bits, operation="root isolation")
+    budget.peak_integer_bits = max(budget.peak_integer_bits, observed_bits)
+    if result["status"] != "complete":
+        raise ResourceLimit(result["status"], result["reason"])
+    chart = _decode_root_chart(result["chart"], budget)
+    if monotonic() >= deadline:
+        raise ResourceLimit("unresolved_time", "root isolation deadline reached while reading chart")
+    return chart
