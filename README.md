@@ -20,7 +20,7 @@ The target inspection records the native environment, dependency versions, proce
 
 The initial commands record their elapsed time and limits in `results/ledger.jsonl`. The parent samples process-group RSS and project disk growth at 100 ms intervals. On macOS, the primary child's `ru_maxrss` is reported in bytes. Short group peaks may occur between samples.
 
-Generate an early report from the ledger at any gate.
+Generate an early report from the ledger at any gate. The early report has a 256 KiB output allowance so it remains available after the experimental disk limit is reached.
 
 ```bash
 .venv/bin/python -m fuss_cert report --results results --out REPORT.md

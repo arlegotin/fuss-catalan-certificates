@@ -14,14 +14,15 @@ import sys
 import time
 from uuid import uuid4
 
-from .artifacts import write_json
+from .artifacts import require_distinct_paths, write_json
 from .ledger import append_event, read_events
-from .worker import GIB, POLL_SECONDS, Limits, project_bytes, supervise
+from .worker import GIB, POLL_SECONDS, Limits, Outcome, project_bytes, supervise
 
 
 EXPERIMENT_SECONDS = 14_400
 STOP_NEW_JOBS_SECONDS = 12_000
 REPORTING_SECONDS = 3_600
+CONSTRUCTIVE_SECONDS = 900
 MAX_NEW_DISK_BYTES = 2 * GIB
 MIN_FREE_DISK_BYTES = 4 * GIB
 
@@ -72,6 +73,7 @@ def _probe_command(*command: str) -> str:
 
 def inspect_target(out: Path, *, host_record: Path | None = None) -> dict:
     """Write observed hardware, software, power and resource limits to disk."""
+    require_distinct_paths(out, out.parent / "ledger.jsonl")
     unavailable = {}
 
     def probe(name, function):
@@ -138,6 +140,7 @@ def inspect_target(out: Path, *, host_record: Path | None = None) -> dict:
             "experiment_seconds": EXPERIMENT_SECONDS,
             "stop_new_jobs_seconds": STOP_NEW_JOBS_SECONDS,
             "reporting_seconds": REPORTING_SECONDS,
+            "constructive_seconds": CONSTRUCTIVE_SECONDS,
         },
         "unavailable": unavailable,
     }
@@ -155,27 +158,43 @@ def inspect_target(out: Path, *, host_record: Path | None = None) -> dict:
 
 def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int:
     """Run a setup or reporting command with the study envelope."""
-    results.mkdir(parents=True, exist_ok=True)
     ledger = results / "ledger.jsonl"
+    require_distinct_paths(evidence, ledger)
+    results.mkdir(parents=True, exist_ok=True)
     with (results / ".worker.lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             print("another study stage is running", file=sys.stderr)
             return 1
+        start = time.monotonic()
         events = read_events(ledger)
         is_report = command[0] == "report"
-        phase = "reporting" if is_report else "constructive"
-        budget = REPORTING_SECONDS if is_report else EXPERIMENT_SECONDS
-        spent = sum(entry["elapsed_seconds"] for entry in events
-                    if (entry.get("phase") == "reporting") == is_report)
-        stage_context = {"stage": command[0], "phase": phase}
-        if not is_report:
+        stage_context = {"stage": command[0], "phase": "reporting" if is_report else "constructive"}
+        stopped = None
+        baseline = None
+        if is_report:
+            spent = sum(entry["elapsed_seconds"] for entry in events if entry.get("phase") == "reporting")
+            remaining = REPORTING_SECONDS - spent
+        else:
             stage_context["gate"] = 1
-        baseline = next((entry["disk_baseline_bytes"] for entry in events if "disk_baseline_bytes" in entry), None)
-        if baseline is None:
-            baseline = project_bytes(Path.cwd())
-        start = time.monotonic()
+            spent = sum(entry["elapsed_seconds"] for entry in events if entry.get("phase") != "reporting")
+            constructive_spent = sum(entry["elapsed_seconds"] for entry in events if
+                                     entry.get("phase") == "constructive"
+                                     or (entry.get("phase") is None and entry.get("gate") == 1))
+            remaining = min(EXPERIMENT_SECONDS - spent, CONSTRUCTIVE_SECONDS - constructive_spent)
+            if spent >= STOP_NEW_JOBS_SECONDS:
+                stopped = "experimental launch cap reached"
+            elif constructive_spent >= CONSTRUCTIVE_SECONDS:
+                stopped = "constructive stage budget exhausted"
+            else:
+                baseline = next(
+                    (entry["disk_baseline_bytes"] for entry in events
+                     if entry.get("disk_baseline_bytes") is not None),
+                    None,
+                )
+                if baseline is None:
+                    baseline = project_bytes(Path.cwd())
         attempt = uuid4().hex
         stderr = results / "stage-stderr" / f"{attempt}.log"
         try:
@@ -187,15 +206,20 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
             ledger, event="stage_start", attempt_id=attempt, status="running", argv=command,
             disk_baseline_bytes=baseline, rss_limit_bytes=maximum_rss, **stage_context,
         )
-        outcome = supervise(
-            [sys.executable, "-m", "fuss_cert", "--_worker", *command],
-            stderr=stderr, disk_root=Path.cwd(),
-            limits=Limits(
-                deadline=start + max(0, budget - spent),
-                rss_bytes=maximum_rss, min_free_bytes=0 if is_report else MIN_FREE_DISK_BYTES,
-                max_new_bytes=MAX_NEW_DISK_BYTES, disk_baseline_bytes=baseline,
-            ),
-        )
+        if stopped:
+            outcome = Outcome("budget_limit", time.monotonic() - start, reason=stopped)
+        else:
+            outcome = supervise(
+                [sys.executable, "-m", "fuss_cert", "--_worker", *command],
+                stderr=stderr, disk_root=Path.cwd(),
+                limits=Limits(
+                    deadline=start + max(0, remaining),
+                    rss_bytes=maximum_rss,
+                    min_free_bytes=0 if is_report else MIN_FREE_DISK_BYTES,
+                    max_new_bytes=None if is_report else MAX_NEW_DISK_BYTES,
+                    disk_baseline_bytes=baseline,
+                ),
+            )
         charges = asdict(outcome)
         charges["elapsed_seconds"] = time.monotonic() - start
         append_event(

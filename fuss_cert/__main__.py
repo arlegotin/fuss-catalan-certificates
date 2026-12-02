@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 from zipfile import BadZipFile
 
-from .artifacts import write_json
+from .artifacts import require_distinct_paths, write_json
 from .report import report
 from .run import inspect_target, supervise_stage
 from .source import stage_inputs
@@ -40,6 +40,7 @@ def main(argv: list[str] | None = None) -> int:
             return supervise_stage(argv, results=args.results, evidence=args.out)
 
         if args.command == "stage":
+            require_distinct_paths(args.provenance, args.provenance.parent / "ledger.jsonl")
             write_json(args.provenance, stage_inputs(args.docs, args.out))
         elif args.command == "inspect":
             inspect_target(args.out, host_record=args.host_record)
