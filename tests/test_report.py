@@ -237,3 +237,122 @@ class FinalReportTests(unittest.TestCase):
             self.assertIn("exact source discrepancy", out.read_text())
             self.assertNotIn("## Paired timing", out.read_text())
             self.assertFalse(out.with_suffix(".tables").exists())
+
+    def test_gate_two_history_does_not_override_invalid_or_unreplayed_controls(self):
+        from hashlib import sha256
+        from fuss_cert.artifacts import write_json
+        from fuss_cert.evidence import HASH_MANIFEST, VERIFICATION, snapshot_digest
+        from fuss_cert.report import report
+
+        cases = (
+            ("invalid", {"source": {"status": "verified"}, "smoke": {"status": "verified"}},
+             [{"scope": "reproduced source scan.csv", "reason": "digest differs"}], "invalid"),
+            ("inconclusive", {"source": {"status": "verified"},
+                              "smoke": {"status": "unreplayed", "reason": "reporting reserve exhausted"}},
+             [], "inconclusive"),
+            ("passed", {"source": {"status": "verified"}, "smoke": {"status": "verified"}}, [], "supported"),
+        )
+        for status, controls, errors, expected in cases:
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                results = root / "results"
+                ledger = results / "ledger.jsonl"
+                append_event(ledger, event="gate", gate=2, status="passed",
+                             reason="Source reproduction and exact controls passed on the original run")
+                write_json(results / "source/comparison.json", {
+                    "exact_match": True, "files": {"scan.csv": {
+                        "fields_compared": 2, "differences": [], "byte_equal": True,
+                    }},
+                })
+                write_json(results / "smoke/controls.json", {
+                    "verified": True, "checks": {"remote_tail": {
+                        "short_scan": {"checked_through": 100}, "witness_scan": {"first_violation": 616},
+                    }, "forced_prefix": {"verified": True}},
+                })
+                receipt = results / VERIFICATION
+                (results / HASH_MANIFEST).write_text("")
+                write_json(receipt, {
+                    "schema_version": 1, "status": status, "controls": controls, "protocol_sha256": None,
+                    "files": [], "binding_errors": errors,
+                    "ledger_evidence_sha256": snapshot_digest(read_events(ledger)),
+                    "hash_manifest_sha256": sha256(b"").hexdigest(),
+                })
+                append_event(ledger, event="gate", gate=7, status=status,
+                             evidence=[{"path": str(receipt), "sha256": sha256(receipt.read_bytes()).hexdigest()}])
+                output = root / "REPORT.md"
+                report(results, output)
+                content = output.read_text()
+                self.assertIn(f"| Source reproduction and exact controls | {expected} |", content)
+                self.assertIn("The retained source comparison recorded a pass for exact fields.", content)
+                self.assertIn("The retained smoke record reports", content)
+                if errors:
+                    self.assertIn("Source reproduction replay is invalid", content)
+                if controls["smoke"]["status"] == "unreplayed":
+                    self.assertIn("Smoke control replay is unreplayed", content)
+                    self.assertIn("reporting reserve exhausted", content)
+
+    def test_report_links_only_tables_emitted_for_the_current_receipt(self):
+        from pathlib import Path
+        from unittest.mock import patch
+        from fuss_cert.report import report
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            results = root / "results"
+            append_event(results / "ledger.jsonl", event="gate", gate=2, status="passed")
+            output = root / "REPORT.md"
+            table_dir = output.with_suffix(".tables")
+            table_dir.mkdir()
+            stale = table_dir / "pairs.csv"
+            stale.write_text("stale timing result\n")
+            with patch("fuss_cert.report._load_replay", return_value={"status": "invalid"}):
+                report(results, output)
+            content = output.read_text()
+            self.assertNotIn("REPORT.tables/pairs.csv", content)
+            self.assertIn("REPORT.tables/claims.csv", content)
+            self.assertEqual(stale.read_text(), "stale timing result\n")
+
+    def test_paired_timing_claim_requires_a_valid_main_measured_pair(self):
+        from fuss_cert.report import claim_rows
+
+        gates = {4: {"status": "passed"}, 5: {"status": "passed"}}
+        summary = {"coverage": [], "witnesses": [], "shape_failures": [],
+                   "phases": [{"phase": "main", "status": "complete", "disagreements": 0}]}
+        replay = {"status": "passed"}
+        paired = {"descartes_first_cold_seconds": 0.1, "root_reference_cold_seconds": 0.2}
+
+        def verdict():
+            claims = {r["claim"]: r["status"] for r in claim_rows(gates, summary, replay)}
+            return claims["Paired route comparison"]
+
+        for phase in ["calibration", "stress", "main"]:
+            summary["pairs"] = [{"phase": phase, **(paired if phase != "main" else {})}]
+            self.assertEqual(verdict(), "inconclusive")
+        summary["pairs"] = [{"phase": "main", **paired}]
+        self.assertEqual(verdict(), "supported")
+        gates[4]["status"] = "failed"
+        self.assertEqual(verdict(), "inconclusive")
+        gates[4]["status"] = "passed"
+        summary["phases"][0]["status"] = "invalid"
+        self.assertEqual(verdict(), "invalid")
+
+    def test_report_remains_available_after_the_shared_reporting_reserve(self):
+        from fuss_cert.evidence import RESERVE_SECONDS
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            results = root / "results"
+            ledger = results / "ledger.jsonl"
+            out = root / "REPORT.md"
+            append_event(ledger, event="gate", gate=3, status="stopped", reason="projection cap")
+            append_event(ledger, event="manual", phase="reporting", elapsed_seconds=RESERVE_SECONDS)
+            command = [sys.executable, "-m", "fuss_cert"]
+            verified = subprocess.run([*command, "verify-all", "--results", str(results)],
+                                      capture_output=True, text=True, check=False)
+            self.assertNotEqual(verified.returncode, 0)
+            subprocess.run([*command, "report", "--results", str(results), "--out", str(out)],
+                           capture_output=True, text=True, check=True)
+            self.assertIn("projection cap", out.read_text())
+            report_start = next(event for event in read_events(ledger)
+                                if event["event"] == "stage_start" and event["stage"] == "report")
+            self.assertLessEqual(report_start["reserved_seconds"], 30)

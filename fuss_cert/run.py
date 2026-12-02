@@ -183,12 +183,14 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
         if is_report:
             spent = sum(entry["elapsed_seconds"] for entry in events
                         if entry.get("phase") == "reporting" or entry.get("gate") == 7)
-            remaining = REPORTING_SECONDS - spent
-            if stage_name == "verify-all":
-                from .evidence import RESERVE_SECONDS
-                remaining = min(remaining, RESERVE_SECONDS - spent)
-                if remaining <= 0:
-                    stopped = "the 40-minute evidence replay reserve is exhausted"
+            from .evidence import RESERVE_SECONDS
+            remaining = min(REPORTING_SECONDS, RESERVE_SECONDS) - spent
+            if remaining <= 0:
+                if stage_name == "verify-all":
+                    stopped = "the 40-minute evidence replay and reporting reserve is exhausted"
+                else:
+                    # A small administrative report can still document why evidence work stopped.
+                    remaining = min(30, REPORTING_SECONDS - spent)
         else:
             gate = 2 if correctness else 1
             gate_seconds = CORRECTNESS_SECONDS if correctness else CONSTRUCTIVE_SECONDS

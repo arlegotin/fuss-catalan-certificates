@@ -107,9 +107,9 @@ def report(results: Path, out: Path, *, protocol_path: Path | None = None) -> No
         overhead = reader.gates.get({"main": 5, "stress": 6}.get(row["phase"]), {}).get("elapsed_seconds")
         if overhead is not None:
             row["orchestration_seconds"] = overhead
-    if phases or replay:
-        _write_tables(tables, ledger, summary, claims, files)
-    lines += _research_sections(reader, protocol, calibration, summary, replay, claims, files, out, tables)
+    emitted_tables = _write_tables(tables, ledger, summary, claims, files) if phases or replay else ()
+    lines += _research_sections(reader, protocol, calibration, summary, replay, claims, files, out, tables,
+                                emitted_tables)
     lines.extend(["", "## Evidence", ""])
     if ledger.exists():
         lines.append(f"- Ledger: `{ledger}`")
@@ -182,6 +182,39 @@ def _load_replay(reader, digest):
         return {"status": "invalid"}
 
 
+def _control_states(gates, replay):
+    historical = gates.get(2, {}).get("status") in SUCCESSFUL_GATE_STATES
+    controls = {}
+    for key, file_names in (("source", {"comparison.json"}), ("smoke", {"controls.json", "controls-config.json"})):
+        recorded = (replay.get("controls") or {}).get(key) or {}
+        scoped_error = next((error["reason"] for error in replay.get("binding_errors", [])
+                             if (Path(error["scope"]).name in file_names
+                                 or key == "source" and (error["scope"] == "source comparison"
+                                                        or " source " in error["scope"])
+                                 or key == "smoke" and error["scope"] == "smoke evidence")), None)
+        if scoped_error is not None:
+            controls[key] = "invalid", scoped_error
+        elif status := recorded.get("status"):
+            controls[key] = status, recorded.get("reason")
+        elif replay:
+            controls[key] = ("invalid" if replay["status"] == "invalid" and "controls" not in replay else "unreplayed",
+                             "A current verified control receipt was unavailable.")
+        else:
+            controls[key] = ("historical" if historical else "unavailable", None)
+    return controls
+
+
+def _control_note(name, status, reason):
+    subject = {"source": "Source reproduction", "smoke": "Smoke control"}[name]
+    if status == "historical":
+        return f"Gate 2 recorded acceptance of {subject.lower()}."
+    if status == "verified":
+        return f"{subject} replay verified the retained evidence."
+    if status == "unavailable":
+        return f"Gate 2 acceptance of {subject.lower()} was unavailable."
+    return f"{subject} replay is {status}." + (f" {reason.rstrip('.')}." if reason else "")
+
+
 def claim_rows(gates, summary, replay):
     coverage = summary["coverage"]
     main = next((row for row in coverage if row["phase"] == "main" and row["dimension"] == "all"), {})
@@ -195,7 +228,18 @@ def claim_rows(gates, summary, replay):
     replay_ok = replay.get("status") == "passed"
     stable = not disagreement and replay_ok
     proof = gates.get(1, {}).get("status") in SUCCESSFUL_GATE_STATES
-    controls = gates.get(2, {}).get("status") in SUCCESSFUL_GATE_STATES
+    controls = _control_states(gates, replay)
+    control_states = {status for status, _ in controls.values()}
+    gate2_passed = gates.get(2, {}).get("status") in SUCCESSFUL_GATE_STATES
+    controls_status = ("invalid" if "invalid" in control_states else "supported"
+                       if gate2_passed and control_states <= {"verified", "historical"} else "inconclusive")
+    controls_basis = " ".join(_control_note(name, *result) for name, result in controls.items())
+    main_phase = next((row for row in summary["phases"] if row["phase"] == "main"), {})
+    timing = (stable and gates.get(4, {}).get("status") in SUCCESSFUL_GATE_STATES
+              and gates.get(5, {}).get("status") not in {"invalid", "failed", "blocked", "counterexample"}
+              and main_phase.get("status") in {"complete", "pending", "running", "budget_limit", "interrupted"}
+              and any(pair["phase"] == "main" and all(pair.get(f"{route}_cold_seconds") is not None for route in ROUTES)
+                      for pair in summary["pairs"]))
     complete_main = (stable and bool(main) and main["matched_verified"] == main["scheduled"])
     outside_text = f"{outside['matched_verified']}/{outside['scheduled']} outside-domain cases have matching verified routes." if outside else (
         "Outside-domain coverage requires active replayed original certificates.")
@@ -204,10 +248,8 @@ def claim_rows(gates, summary, replay):
          "basis": ("For d=3, 0<s≤5, t>s, 0<p<1/3 and integer b≥0, the shifted order holds exactly "
                    "when L₃≤1. The least tail-admissible shift is the exact W∞ distance."
                    if proof else "Gate 1 proof acceptance was unavailable.")},
-        {"claim": "Source reproduction and exact controls", "status": "supported" if controls else "inconclusive",
-         "basis": ("The archived source supports binary real gaps and higher-degree integer gaps. The exact "
-                   "controls check equality, the remote-tail obstruction, the root reference and forced prefix."
-                   if controls else "Gate 2 acceptance was unavailable.")},
+        {"claim": "Source reproduction and exact controls", "status": controls_status,
+         "basis": controls_basis},
         {"claim": "Locked finite extension",
          "status": "falsified" if witness else "supported" if complete_main else "invalid" if invalid else "inconclusive",
          "basis": ("An independently reconstructed, tail-admissible finite reversal refutes sufficiency."
@@ -217,8 +259,9 @@ def claim_rows(gates, summary, replay):
          "basis": (f"{stress['matched_verified']}/{stress['scheduled']} cases have matching verified routes. "
                    "Group C checks ratio shape at fixed shifts without a probability input."
                    if stress else "Separate stress coverage was unavailable.")},
-        {"claim": "Paired route comparison", "status": "supported" if stable and summary["pairs"] else "invalid" if invalid else "inconclusive",
-         "basis": "Timing estimates apply to the matched independently replayed case and execution pairs."},
+        {"claim": "Paired route comparison", "status": "supported" if timing else "invalid" if invalid else "inconclusive",
+         "basis": "The comparison requires observed cold times for matching independently replayed case and execution pairs "
+                  "in the locked main phase."},
         {"claim": "Universality and publication novelty", "status": "inconclusive",
          "basis": "The finite rational matrix leaves general degrees, all real shapes outside the proved subdomain, "
                   "and publication priority open."},
@@ -241,6 +284,7 @@ def _write_tables(directory, ledger, summary, claims, files):
         "attempts": summary["attempts"], "proof-branches": summary["proofs"],
         "phases": summary["phases"], "claims": claims, "files": files,
     }
+    emitted = []
     for name, rows in tables.items():
         out = directory / f"{name}.csv"
         require_distinct_paths(out, ledger)
@@ -253,13 +297,15 @@ def _write_tables(directory, ledger, summary, claims, files):
         writer.writerows({key: json.dumps(val, sort_keys=True) if isinstance(val, (list, dict)) else val
                           for key, val in row.items()} for row in rows)
         write_text(out, csv_file.getvalue())
+        emitted.append(name)
+    return emitted
 
 
-def _source_lines(reader):
+def _source_lines(reader, control):
     source = reader.optional_json(stage_file(reader, "source-check", "source/comparison.json"))
     if not source:
         return []
-    lines = ["", "## Source reproduction", "",
+    lines = ["", "## Retained source reproduction", "",
              "| Archived output | Fields compared | Floating-display changes | Other differences | Bytes equal |",
              "| --- | ---: | ---: | ---: | --- |"]
     counts = Counter()
@@ -269,9 +315,27 @@ def _source_lines(reader):
         displayed = differences["floating_display"]
         lines.append(f"| {filename} | {record['fields_compared']} | {displayed} | "
                      f"{sum(differences.values()) - displayed} | {record['byte_equal']} |")
-    lines += ["", f"The source wrapper recorded {counts['floating_display']:,} binary floating-point "
-              f"display differences across both scripts. Exact field comparison "
-              f"{'passed' if source['exact_match'] else 'failed'}."]
+    verdict = "a pass" if source["exact_match"] else "a failure"
+    lines += ["", f"The retained source comparison recorded {verdict} for exact fields. "
+              f"The source wrapper recorded {counts['floating_display']:,} binary floating-point "
+              f"display differences across both scripts.", _control_note("source", *control)]
+    return lines
+
+
+def _smoke_lines(reader, control):
+    smoke = reader.optional_json(stage_file(reader, "smoke", "smoke/controls.json"))
+    if not smoke:
+        return []
+    checks = smoke.get("checks", {})
+    remote = checks.get("remote_tail", {})
+    violation = remote.get("witness_scan", {}).get("first_violation")
+    through = remote.get("short_scan", {}).get("checked_through")
+    lines = ["", "## Retained smoke controls", "", _control_note("smoke", *control)]
+    if violation is not None and through is not None:
+        lines.append(f"The retained smoke record reports the first remote-tail reversal at nonnegative-count "
+                     f"threshold {violation} and a separate short scan through {through}.")
+    if checks.get("forced_prefix", {}).get("verified"):
+        lines.append("The retained smoke record reports successful forced-prefix controls.")
     return lines
 
 
@@ -342,15 +406,17 @@ def _calibration_lines(calibration):
     return lines
 
 
-def _research_sections(reader, protocol, calibration, summary, replay, claims, files, out, tables):
+def _research_sections(reader, protocol, calibration, summary, replay, claims, files, out, tables, emitted_tables):
     lines = ["", "## Claim verdicts", "", "| Claim | Verdict | Basis |", "| --- | --- | --- |"]
     lines.extend(f"| {row['claim']} | {row['status']} | {row['basis']} |" for row in claims)
     if len(reader.gates) > 1:
         lines += ["", "## Gate outcomes", "", "| Gate | Status | Phase outcome |", "| --- | --- | --- |"]
         lines.extend(f"| {number} | {gate['status']} | {gate.get('phase_status') or ''} |"
                      for number, gate in sorted(reader.gates.items()))
+    control_states = _control_states(reader.gates, replay)
     try:
-        lines += _source_lines(reader)
+        lines += _source_lines(reader, control_states["source"])
+        lines += _smoke_lines(reader, control_states["smoke"])
         lines += _hardware_lines(reader, protocol)
     except (KeyError, OSError, TypeError, ValueError) as error:
         lines += ["", f"Source or environment metadata could not be read. {error}"]
@@ -360,11 +426,9 @@ def _research_sections(reader, protocol, calibration, summary, replay, claims, f
                       f"[Proof]({os.path.relpath('derivation.md', out.parent)}) · "
                       f"[Prior-art scope]({os.path.relpath('docs/blueprint.md', out.parent)}"
                       "#24-closest-prior-art-and-contribution-boundary)"])
-    if reader.gates.get(2, {}).get("status") in SUCCESSFUL_GATE_STATES:
-        lines.extend(["", "The remote-tail control found its first reversal at nonnegative-count threshold 616. "
-                      "A scan through 100 passed earlier thresholds. The separate forced-fallback controls exercised exact finite prefix certification. "
-                      "The last full unit preflight passed 89 tests for the retained experiment. Subsequent synthetic checks "
-                      "and the offline replay used zero new order decisions."])
+    if protocol and reader.gates.get(2, {}).get("status") in SUCCESSFUL_GATE_STATES:
+        lines.extend(["", "The last full unit preflight recorded for the retained experiment passed 89 tests. "
+                      "Subsequent synthetic checks and the offline replay used zero new order decisions."])
 
     lines += _calibration_lines(calibration)
     if protocol:
@@ -453,7 +517,7 @@ def _research_sections(reader, protocol, calibration, summary, replay, claims, f
                   "The study leaves wider or critical-limit cases open.", "",
                   "The next scientific step is to seek a parameter-uniform sign argument beyond the degree-three "
                   "subdomain using the recorded one-trough certificates as finite guides."]
-    if summary["phases"] or replay:
+    if emitted_tables:
         prefix = os.path.relpath(tables, out.parent)
         labels = (("coverage", "Coverage by degree, shape, load and domain"),
                   ("attempts", "Every attempt and unattempted execution"),
@@ -465,7 +529,7 @@ def _research_sections(reader, protocol, calibration, summary, replay, claims, f
                   ("files", "File hashes and binding outcomes"))
         lines += ["", "## Tables", ""]
         lines.extend(f"- [{label}]({prefix}/{name}.csv)" for name, label in labels
-                     if (tables / f"{name}.csv").is_file())
+                     if name in emitted_tables)
     return lines
 
 

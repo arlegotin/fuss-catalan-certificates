@@ -141,3 +141,77 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual([call.args[1] for call in shape.call_args_list],
                                  [(*case.coordinates(), b) for b in case.shifts])
                 probability.assert_not_called()
+
+    def test_phase_binding_accepts_authorized_historical_repair_and_resume(self):
+        from fuss_cert.case import Case
+        from fuss_cert.evidence import Evidence, _bind_phase
+        from fuss_cert.ledger import read_events
+        from fuss_cert.protocol import canonical
+        from fuss_cert.runner import _attempts
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ledger = root / "ledger.jsonl"
+            case = Case(3, "1/10", "1/7", "1/2")
+            phase, route = "calibration", "descartes_first"
+            scheduled = {"case_id": canonical(case), "case": case.to_record(), "route": route,
+                         "execution_id": "original", "tuple_ceiling_seconds": 120}
+            work = {"phase": phase, **{key: scheduled[key] for key in ("case", "route", "execution_id")}}
+
+            def record(identifier, code, status, **links):
+                append_event(ledger, event="tuple_start", phase=phase, attempt_id=identifier,
+                             work_key=work, code_sha256=code, config_sha256="config", protocol_sha256=None,
+                             tuple_ceiling_seconds=120, **links)
+                append_event(ledger, event="tuple_outcome", phase=phase, attempt_id=identifier, status=status)
+
+            record("interrupted", "old", "interrupted")
+            record("old", "old", "complete", resumes="interrupted")
+            append_event(ledger, event="tuple_invalidation", repair_id="authorized", reason="shared code repair",
+                         replacement_code_sha256="new", affected=[
+                             {"attempt_id": "old", "phase": phase, "previous_code_sha256": "old"},
+                         ])
+            record("new", "new", "complete", supersedes="old", repair_id="authorized")
+            events = read_events(ledger)
+            evidence = Evidence(root, events)
+            attempts = {item.attempt_id: item for item in _attempts(events)}
+            result = _bind_phase(evidence, phase, [scheduled], attempts, None, "config", "new", None)
+            self.assertFalse(evidence.errors, evidence.errors)
+            self.assertEqual(result["executions"][0]["status"], "complete")
+            self.assertEqual([item["attempt_id"] for item in result["executions"][0]["attempts"]],
+                             ["interrupted", "old", "new"])
+            self.assertTrue(result["executions"][0]["attempts"][1]["invalidation"])
+
+            for field, value in [("supersedes", "interrupted"), ("resumes", "other-case"),
+                                 ("repair_id", "unapproved"), ("code_sha256", "unauthorized")]:
+                with self.subTest(field=field):
+                    bad_events = [dict(event, **{field: value})
+                                  if event["event"] == "tuple_start" and event["attempt_id"] == "new" else event
+                                  for event in events]
+                    evidence = Evidence(root, bad_events)
+                    attempts = {item.attempt_id: item for item in _attempts(bad_events)}
+                    bound = _bind_phase(evidence, phase, [scheduled], attempts, None, "config", "new", None)
+                    self.assertEqual(bound["executions"][0]["status"], "invalid")
+                    self.assertTrue(any(error["scope"] == "new" for error in evidence.errors))
+
+    def test_source_file_hash_failure_invalidates_the_source_control(self):
+        from fuss_cert.artifacts import write_json
+        from fuss_cert.evidence import Evidence, _check_source_and_smoke
+        from fuss_cert.law import Budget
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archived, reproduced = (root / name for name in ("archived.csv", "reproduced.csv"))
+            archived.write_bytes(b"expected")
+            reproduced.write_bytes(b"changed")
+            digest = sha256(b"expected").hexdigest()
+            write_json(root / "source/comparison.json", {
+                "exact_match": True, "files": {"scan.csv": {
+                    "exact_match": True, "archived_path": str(archived), "archived_sha256": digest,
+                    "reproduced_path": str(reproduced), "reproduced_sha256": digest,
+                }},
+            })
+            evidence = Evidence(root, [])
+            controls = _check_source_and_smoke(evidence, None, Budget(monotonic() + 10))
+            self.assertEqual(controls["source"]["status"], "invalid")
+            self.assertIn("digest", controls["source"]["reason"])
+            self.assertTrue(any(row["scope"] == "reproduced source scan.csv" for row in evidence.errors))

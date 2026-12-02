@@ -160,7 +160,11 @@ def _bind_phase(evidence, phase, schedule, attempts, digest, config_digest, code
     expected = {_key(row): row for row in schedule}
     _check(len(expected) == len(schedule), f"{phase} schedule contains duplicate work")
     histories = defaultdict(list)
+    prior_by_key = {}
+    seen_invalidated = set()
     for start in evidence.events:
+        if start["event"] == "tuple_invalidation":
+            seen_invalidated.update(item["attempt_id"] for item in start.get("affected", [start]))
         if start["event"] != "tuple_start" or start.get("phase") != phase:
             continue
         identity = start["work_key"]
@@ -173,13 +177,41 @@ def _bind_phase(evidence, phase, schedule, attempts, digest, config_digest, code
                    "invalidation": attempt.invalidation if attempt else None}
         if (row is None or identity != _identity(phase, row) or start.get("protocol_sha256") != digest
                 or (config_digest is not None and start.get("config_sha256") != config_digest)
-                or (code_digest is not None and start.get("code_sha256") != code_digest)
                 or start.get("tuple_ceiling_seconds") != row["tuple_ceiling_seconds"]):
             evidence.errors.append({"scope": identifier, "reason": f"attempt differs from its {phase} schedule"})
             if row is None:
                 continue
             history["binding_error"] = True
+        previous = prior_by_key.get(key)
+        supersedes, resumes, repair_id = None, None, None
+        problem = None
+        if previous is not None:
+            previous_id = previous["attempt_id"]
+            previous_outcome = previous["outcome"] or {}
+            authorized = previous["invalidation"] if previous_id in seen_invalidated else None
+            if authorized:
+                supersedes, repair_id = previous_id, authorized["repair_id"]
+                if start.get("code_sha256") != authorized["replacement_code_sha256"]:
+                    problem = "replacement code differs from the authorized invalidation"
+            if previous_outcome.get("status") == "interrupted":
+                resumes = previous_id
+                if not authorized and start.get("code_sha256") != previous["reservation"].get("code_sha256"):
+                    problem = "resume changed the measured code without an authorized invalidation"
+            elif not authorized:
+                problem = "the previous exact work attempt is neither interrupted nor invalidated"
+        if (start.get("supersedes"), start.get("resumes"), start.get("repair_id")) != (supersedes, resumes, repair_id):
+            problem = "replacement or resume does not identify the previous exact work attempt and repair"
+        invalidation = history["invalidation"]
+        if invalidation and (invalidation.get("phase") != phase
+                             or invalidation.get("previous_code_sha256", start.get("code_sha256"))
+                             != start.get("code_sha256")):
+            problem = "invalidation does not bind to its historical phase and code"
+        if problem:
+            evidence.errors.append({"scope": identifier, "reason": problem})
+            history["binding_error"] = True
         histories[key].append(history)
+        if (history["outcome"] or {}).get("status") != "budget_limit":
+            prior_by_key[key] = history
     gate = evidence.gates.get(PHASE_GATES[phase], {})
     rows = []
     for key, entry in expected.items():
@@ -189,6 +221,11 @@ def _bind_phase(evidence, phase, schedule, attempts, digest, config_digest, code
         status = "missing"
         if active:
             status = "running" if outcome is None else outcome["status"]
+            if (code_digest is not None and not active["invalidation"]
+                    and active["reservation"].get("code_sha256") != code_digest):
+                evidence.errors.append({"scope": active["attempt_id"],
+                                        "reason": "active attempt code differs from the applicable phase digest"})
+                active["binding_error"] = True
             if active.get("binding_error"):
                 status = "invalid"
             elif active["invalidation"]:
@@ -382,12 +419,17 @@ def _check_source_and_smoke(evidence, protocol, budget):
         if stored is None:
             _check(not gate2_passed, "passing Gate 2 lacks its source comparison")
             return None
+        errors_before = len(evidence.errors)
         for filename, row in stored["files"].items():
             for kind in ("archived", "reproduced"):
                 reference = {"path": row[f"{kind}_path"], "sha256": row[f"{kind}_sha256"]}
                 _guarded(evidence, f"{kind} source {filename}", lambda: evidence.checked(reference))
-        _check(stored["exact_match"] and all(row["exact_match"] for row in stored["files"].values()),
-               "a source comparison reported an exact discrepancy")
+        if len(evidence.errors) != errors_before:
+            return {"status": "invalid", "reason": evidence.errors[errors_before]["reason"]}
+        if not stored["exact_match"] or not all(row["exact_match"] for row in stored["files"].values()):
+            reason = "a source comparison reported an exact discrepancy"
+            evidence.errors.append({"scope": "source comparison", "reason": reason})
+            return {"status": "invalid", "reason": reason}
         return {"status": "verified", "files": len(stored["files"])}
 
     def verify_smoke():
