@@ -1,5 +1,6 @@
 """Write a report from the ledger even when no protocol has been frozen."""
 
+import os
 from pathlib import Path
 import shlex
 
@@ -8,6 +9,27 @@ from .ledger import read_events
 
 
 MAX_EARLY_REPORT_BYTES = 256 * 1024
+STDERR_TAIL_BYTES = 8192
+STDERR_LINE_CHARS = 400
+SUCCESSFUL_GATE_STATES = {"passed", "complete"}
+
+
+def _last_stderr_line(path: Path) -> str:
+    try:
+        if not path.is_file():
+            return ""
+        with path.open("rb") as file:
+            length = file.seek(0, os.SEEK_END)
+            file.seek(max(0, length - STDERR_TAIL_BYTES))
+            tail = file.read(STDERR_TAIL_BYTES).decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+    for line in reversed(tail.splitlines()):
+        line = "".join(character for character in line if character.isprintable()).strip()
+        if line:
+            suffix = "…" if len(line) > STDERR_LINE_CHARS else ""
+            return line[:STDERR_LINE_CHARS].replace("`", "ˋ") + suffix
+    return ""
 
 
 def report(results: Path, out: Path) -> None:
@@ -31,7 +53,7 @@ def report(results: Path, out: Path) -> None:
     ]
     if gate_index is not None:
         active_stops = [index for index in active_stops if index > gate_index]
-        if gate_status.get("reason"):
+        if gate_status.get("reason") and gate_status["status"] not in SUCCESSFUL_GATE_STATES:
             active_stops.append(gate_index)
     blocker = events[max(active_stops)] if active_stops else {}
     reporting_seconds = sum(entry["elapsed_seconds"] for entry in events if entry.get("phase") == "reporting")
@@ -49,6 +71,8 @@ def report(results: Path, out: Path) -> None:
         lines.append(f"Last reached gate: **Gate {last_gate}**.")
     if gate_status:
         lines.append(f"Gate {gate_status['gate']} status: {gate_status['status']}.")
+        if gate_status["status"] in SUCCESSFUL_GATE_STATES and gate_status.get("reason"):
+            lines.append(f"Gate note: {gate_status['reason']}")
     if blocker.get("reason"):
         lines.append(f"Recorded reason: {blocker['reason']}")
     if blocker.get("stage"):
@@ -57,6 +81,9 @@ def report(results: Path, out: Path) -> None:
         lines.append(f"Blocked command: `python -m fuss_cert {shlex.join(command)}`.")
     if blocker.get("stderr"):
         evidence.append(blocker["stderr"])
+        diagnostic = _last_stderr_line(Path(blocker["stderr"]))
+        if diagnostic:
+            lines.append(f"Last stderr line: `{diagnostic}`")
 
     lines.extend(["", "## Evidence", ""])
     if ledger.exists():

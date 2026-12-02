@@ -116,3 +116,20 @@ class EarlyReportTests(unittest.TestCase):
                                if path.stat().st_size)
             self.assertIn(str(failure_log), content)
             self.assertIn("catalan_transport_note.pdf", failure_log.read_text())
+            self.assertIn("No such file or directory", content)
+            self.assertIn("catalan_transport_note.pdf", content)
+
+    def test_passed_gate_reason_is_informational(self):
+        with tempfile.TemporaryDirectory() as directory:
+            results = Path(directory) / "results"
+            out = Path(directory) / "REPORT.md"
+            append_event(results / "ledger.jsonl", event="gate", gate=1, status="passed",
+                         reason="Verified originals and environment")
+            subprocess.run(
+                [sys.executable, "-m", "fuss_cert", "report", "--results", str(results), "--out", str(out)],
+                capture_output=True, text=True, check=True,
+            )
+            content = out.read_text()
+            self.assertIn("Gate 1 status: passed.", content)
+            self.assertIn("Verified originals and environment", content)
+            self.assertNotIn("Recorded reason:", content)
