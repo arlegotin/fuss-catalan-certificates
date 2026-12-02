@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this software or its reported results, please cite this repository and record the tag or commit used."
+type: software
+title: "Fuss–Catalan shift certificates"
+authors:
+  - family-names: Legotin
+    given-names: Artem
+version: 0.1.0
+date-released: "2026-12-02"
+repository-code: "https://github.com/arlegotin/fuss-catalan-certificates"
+url: "https://github.com/arlegotin/fuss-catalan-certificates"
+license:
+  - AGPL-3.0-only
+  - CC-BY-4.0
+abstract: >-
+  Research software and exact certificates for sharp deterministic shifts
+  between Fuss–Catalan count distributions. The tail criterion is proved for
+  branching degree three with positive real shapes and smaller shape at most
+  five. Both exact routes certify the predicted minimum in all 144 locked
+  rational cases and agree on the separately specified stress cases. The
+  repository contains a standalone derivation, archived-source reproduction,
+  complete run records and an independent offline verifier.
+keywords:
+  - Fuss–Catalan distributions
+  - stochastic order
+  - infinity Wasserstein distance
+  - exact arithmetic
+  - reproducible research
