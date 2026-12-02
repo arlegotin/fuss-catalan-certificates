@@ -488,3 +488,71 @@ class ConfirmationTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.confirmation.freeze_protocol(self.root / "missing-config.json", self.root / "absent", self.path)
         self.assertEqual(self.path.read_bytes(), before)
+
+    def interrupt_freeze_after_publication(self):
+        config, calibration = self.root / "config.json", self.root / "calibration"
+        self.path.unlink()
+        for gate in (2, 3):
+            append_event(self.ledger, event="gate", gate=gate, status="passed")
+        with patch.object(self.confirmation, "_register_freeze", side_effect=KeyboardInterrupt, create=True):
+            with self.assertRaises(KeyboardInterrupt):
+                self.confirmation._seal_freeze(self.path, self.lock, config, calibration, self.ledger, monotonic())
+        self.assertTrue(self.path.is_file())
+        self.assertFalse(any(event.get("gate") == 4 and event["event"] == "gate"
+                             for event in read_events(self.ledger)))
+        return config, calibration
+
+    def test_interrupted_freeze_registers_the_same_immutable_bytes(self):
+        config, calibration = self.interrupt_freeze_after_publication()
+        before, inode = self.path.read_bytes(), self.path.stat().st_ino
+        with self.assertRaises(FileExistsError):
+            self.confirmation.freeze_protocol(config, self.root / "different-calibration", self.path)
+        with patch.object(self.confirmation, "_verify_frozen_files", create=True):
+            recovered = self.confirmation.freeze_protocol(config, calibration, self.path)
+        self.assertEqual(recovered, self.lock)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.path.stat().st_ino, inode)
+        receipt = read_events(self.ledger)[-1]
+        self.assertEqual((receipt["event"], receipt["gate"], receipt["status"]), ("gate", 4, "passed"))
+        with self.assertRaises(FileExistsError):
+            self.confirmation.freeze_protocol(config, calibration, self.path)
+
+    def test_interrupted_freeze_rejects_tampered_pending_bytes(self):
+        config, calibration = self.interrupt_freeze_after_publication()
+        self.path.chmod(0o644)
+        self.path.write_bytes(self.path.read_bytes() + b"\n")
+        before = self.path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "digest"):
+            self.confirmation.freeze_protocol(config, calibration, self.path)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertFalse(any(event.get("gate") == 4 and event["status"] == "passed"
+                             for event in read_events(self.ledger)))
+
+    def test_interrupted_stress_reservation_consumes_its_routes_actual_cap(self):
+        from hashlib import sha256
+
+        self.assertEqual(self.phase()["status"], "complete")
+        entry = self.lock["schedules"]["stress"][0]
+        work = {name: entry[name] for name in ("case", "route", "execution_id")}
+        append_event(
+            self.ledger, event="tuple_start", phase="stress", attempt_id="lost-stress", status="reserved",
+            work_key=dict(work, phase="stress"), reservation_outcome_event="tuple_outcome",
+            reserved_seconds=1, reserved_prefix_terms=0, reserved_decisions=2,
+            code_sha256=self.lock["measured_code_sha256"], config_sha256=self.lock["config_sha256"],
+            protocol_sha256=sha256(self.path.read_bytes()).hexdigest(),
+        )
+        stress = self.phase("stress")
+        self.assertEqual(stress["status"], "budget_limit")
+        self.assertEqual(len(self.launches), 33)
+        blocked = [row for row in stress["executions"] if row["status"] == "budget_limit"]
+        self.assertEqual(len(blocked), 1)
+        self.assertEqual(blocked[0]["route"], entry["route"])
+        self.assertFalse(blocked[0]["attempts"])
+        self.assertEqual(stress["executions"][0]["attempts"][0]["outcome"]["status"], "interrupted")
+        for route in (DESCARTES, ROOT):
+            rows = [row for row in stress["executions"] if row["route"] == route]
+            self.assertEqual(sum(attempt["outcome"]["decisions"] for row in rows
+                                 for attempt in row["attempts"]), 24)
+        self.assertEqual(stress["charged_decisions_by_route"], {DESCARTES: 24, ROOT: 24})
+        self.assertEqual(self.phase("stress")["status"], "budget_limit")
+        self.assertEqual(len(self.launches), 33)

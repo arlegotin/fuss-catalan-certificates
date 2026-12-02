@@ -32,6 +32,7 @@ from .runner import (
 
 MANIFEST = "manifest.json"
 PHASE_GATES = {"main": 5, "stress": 6}
+STRESS_REQUESTS_PER_ROUTE = 24
 _ROOT = Path(__file__).resolve().parents[1]
 _RUNTIME_FILES = sorted(f"fuss_cert/{name}" for name in (
     *MEASURED_FILES, "confirmation.py", "runner.py", "protocol.py", "ledger.py", "worker.py",
@@ -68,7 +69,7 @@ def expanded_schedules(config: dict, tier: str) -> dict[str, list[dict]]:
     stress = list(entries("stress", enumerate(cases(config, "stress")), "original"))
     counts = scheduled_decisions(config, tier)
     if (len(main) * 2 != counts["main"] + counts["repeats"] or len(stress) * 2 != counts["stress"]
-            or any(sum(row["decisions"] for row in stress if row["route"] == route) > 24
+            or any(sum(row["decisions"] for row in stress if row["route"] == route) > STRESS_REQUESTS_PER_ROUTE
                    for route in config["routes"])):
         raise ValueError("expanded schedule violates the locked decision allowances")
     return {"main": main, "stress": stress}
@@ -180,13 +181,12 @@ def _phase_lock(ledger):
         yield
 
 
-def _publish_lock(path, record):
+def _publish_lock(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as file:
+    with NamedTemporaryFile(mode="wb", dir=path.parent, delete=False) as file:
         temporary = Path(file.name)
         try:
-            json.dump(record, file, indent=2, sort_keys=True, allow_nan=False)
-            file.write("\n")
+            file.write(data)
             file.flush()
             os.fchmod(file.fileno(), 0o444)
             os.fsync(file.fileno())
@@ -195,15 +195,50 @@ def _publish_lock(path, record):
             temporary.unlink(missing_ok=True)
 
 
+def _register_freeze(ledger, protocol, started):
+    append_event(ledger, event="gate", gate=4, phase="mechanism", status="passed",
+                 elapsed_seconds=monotonic() - started, protocol=protocol, evidence=[protocol["path"]],
+                 reason="Verified calibration, measured code and expanded confirmatory schedules frozen.")
+
+
+def _seal_freeze(out, record, config_path, calibration, ledger, started):
+    data = (json.dumps(record, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+    protocol = {"path": str(out), "sha256": sha256(data).hexdigest()}
+    append_event(ledger, event="freeze_intent", phase="mechanism", status="pending", protocol=protocol,
+                 config_path=str(config_path.resolve()), calibration_path=str(calibration.resolve()))
+    _publish_lock(out, data)
+    _register_freeze(ledger, protocol, started)
+
+
+def _recover_freeze(out, config_path, calibration, ledger, events, started):
+    intent = next((event for event in reversed(events) if event["event"] == "freeze_intent"
+                   and Path(event["protocol"]["path"]).resolve() == out.resolve()), None)
+    if (intent is None or intent["config_path"] != str(config_path.resolve())
+            or intent["calibration_path"] != str(calibration.resolve())):
+        raise FileExistsError(f"{out}: a conflicting frozen protocol already exists")
+    expected = intent["protocol"]["sha256"]
+    _read_reference({"path": str(out), "sha256": expected})
+    record, digest = load_protocol(out)
+    if digest != expected:
+        raise ValueError("published protocol digest differs from its freeze intent")
+    _require_passed_gate(events, 3)
+    _gate2_unchanged(record, events)
+    _verify_frozen_files(record, events)
+    _register_freeze(ledger, intent["protocol"], started)
+    return record
+
+
 def freeze_protocol(config_path: Path, calibration: Path, out: Path, *, ledger: Path | None = None) -> dict:
     """Bind the committed protocol and independently checked pilot without rerunning it."""
-    if out.exists() or out.is_symlink():
-        raise FileExistsError(f"{out}: a frozen protocol already exists")
     ledger = ledger if ledger is not None else calibration.parent / "ledger.jsonl"
+    if out.is_symlink() or (out.exists() and not ledger.is_file()):
+        raise FileExistsError(f"{out}: a frozen protocol already exists")
     require_distinct_paths(out, ledger)
     started = monotonic()
     try:
         return _freeze(config_path, calibration, out, ledger, started)
+    except FileExistsError:
+        raise
     except (OSError, KeyError, TypeError, ValueError) as error:
         if ledger.is_file():
             try:
@@ -219,9 +254,16 @@ def freeze_protocol(config_path: Path, calibration: Path, out: Path, *, ledger: 
 
 def _freeze(config_path, calibration, out, ledger, started):
     with _phase_lock(ledger), _worker_lock(ledger):
-        events = reconcile_reservations(ledger)
-        if _gate(events, 4) and _gate(events, 4)["status"] == "passed":
+        events = read_events(ledger)
+        registered = any(event["event"] == "gate" and event["gate"] == 4 and event["status"] == "passed"
+                         for event in events)
+        if out.exists() or out.is_symlink():
+            if registered or out.is_symlink():
+                raise FileExistsError(f"{out}: a frozen protocol already exists")
+            return _recover_freeze(out, config_path, calibration, ledger, events, started)
+        if registered:
             raise ValueError("Gate 4 already froze a protocol for this ledger")
+        events = reconcile_reservations(ledger)
         for gate in (2, 3):
             _require_passed_gate(events, gate)
         config_ref = _reference(config_path)
@@ -293,10 +335,7 @@ def _freeze(config_path, calibration, out, ledger, started):
             "scheduled_decisions": scheduled_decisions(config, tier),
             "schedules": expanded_schedules(config, tier),
         }
-        _publish_lock(out, record)
-        append_event(ledger, event="gate", gate=4, phase="mechanism", status="passed",
-                     elapsed_seconds=monotonic() - started, protocol=_reference(out), evidence=[str(out)],
-                     reason="Verified calibration, measured code and expanded confirmatory schedules frozen.")
+        _seal_freeze(out, record, config_path, calibration, ledger, started)
     return record
 
 
@@ -318,6 +357,10 @@ def _verify_binding(record, path, digest, events):
     receipt = _gate(events, 4)["protocol"]
     if digest != receipt["sha256"] or path.resolve() != Path(receipt["path"]).resolve():
         raise ValueError("protocol differs from the lock registered at Gate 4")
+    _verify_frozen_files(record, events)
+
+
+def _verify_frozen_files(record, events):
     if measured_code_sha256() != record["measured_code_sha256"]:
         raise ValueError("measured code differs from calibration and freeze; dependent confirmation needs invalidation")
     if _runtime() != record["environment"]["runtime"]:
@@ -408,6 +451,7 @@ class _Phase:
         self.decisions = {}
         self.witnesses = {}
         self.invalid = {}
+        self.charged_by_route = {row["route"]: 0 for row in self.entries.values()}
         completed = {item.attempt_id: item for item in _attempts(events)}
         for event in events:
             if event["event"] == "tuple_start" and event.get("phase") == phase:
@@ -426,6 +470,8 @@ class _Phase:
         if previous is not None and previous.invalidation is None and previous.status not in _RETRY:
             raise ValueError(f"{self.phase} has multiple active attempts for the same locked work")
         history.append((start, attempt))
+        self.charged_by_route[key[1]] += (attempt.outcome["decisions"] if attempt is not None
+                                          else start["reserved_decisions"])
         if attempt is not None and attempt.invalidation is None:
             try:
                 decision, witness = _checked_decision(self.entries[key], attempt)
@@ -447,6 +493,10 @@ class _Phase:
             return "running"
         return "invalidated" if latest.invalidation else latest.status
 
+    def route_limit(self, key):
+        return (self.phase == "stress"
+                and self.charged_by_route[key[1]] + self.entries[key]["decisions"] > STRESS_REQUESTS_PER_ROUTE)
+
     def assess(self):
         decisions_by_case = defaultdict(dict)
         for key, decision in self.decisions.items():
@@ -464,26 +514,36 @@ class _Phase:
             witness = min(self.witnesses.values(),
                           key=lambda item: (item["witness_k"], item["case_id"], item["route"]))
             return "counterexample", "verified finite reversal at a tail-admissible shift", witness, {}
-        if all(self.status(key) not in _RETRY for key in self.entries):
+        pending = [key for key in self.entries if self.status(key) in _RETRY]
+        if not pending:
             return "complete", None, None, {}
+        if all(self.route_limit(key) for key in pending):
+            routes = ", ".join(sorted({key[1] for key in pending}))
+            return "budget_limit", f"actual stress request cap prevents another two-request launch for {routes}", None, {}
         return "pending", None, None, {}
 
     def snapshot(self, status, reason, witness, contradictions):
         rows = []
         for key, row in self.entries.items():
             history = self.attempts[key]
+            row_status, row_reason = self.status(key), self.invalid.get(key)
+            if row_status in _RETRY and self.route_limit(key):
+                row_reason = f"{key[1]} has insufficient headroom under its {STRESS_REQUESTS_PER_ROUTE}-request stress cap"
+                if row_status == "missing":
+                    row_status = "budget_limit"
             attempts = [
                 {"attempt_id": start["attempt_id"], "reservation": start,
                  "outcome": attempt.outcome if attempt else None,
                  "invalidation": attempt.invalidation if attempt else None}
                 for start, attempt in history
             ]
-            rows.append(dict(row, status=self.status(key), reason=self.invalid.get(key),
+            rows.append(dict(row, status=row_status, reason=row_reason,
                              active_attempt_id=history[-1][0]["attempt_id"] if history else None,
                              attempts=attempts))
         return {"schema_version": 1, "phase": self.phase, "protocol_sha256": self.digest,
                 "status": status, "reason": reason, "counterexample": witness,
-                "contradictions": contradictions, "executions": rows}
+                "contradictions": contradictions, "charged_decisions_by_route": dict(self.charged_by_route),
+                "executions": rows}
 
 
 def _contradiction(events, phase, digest):
@@ -598,8 +658,11 @@ def run_phase(protocol: Path, phase: str, out: Path, *, ledger: Path | None = No
             for key, entry in state.entries.items():
                 if assessment[0] != "pending":
                     break
-                if state.status(key) not in _RETRY:
+                if state.status(key) not in _RETRY or state.route_limit(key):
                     continue
+                if phase == "stress":
+                    remaining = sum(state.status(other) in _RETRY and not state.route_limit(other)
+                                    for other in state.entries)
                 uncharged = max(0, monotonic() - started - charged)
                 seconds, reason = _reserve(config, ledger, remaining, reserved, uncharged)
                 if reason:
