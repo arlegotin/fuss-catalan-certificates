@@ -60,7 +60,7 @@ The experiment used one fresh native worker at a time with exact Python integer 
 The continuum derivation uses the degree-three recurrence sign and mass normalization. Prior-art scope and the finite-instance construction are recorded with the proof.
 [Proof](derivation.md) · [Prior-art scope](docs/blueprint.md#24-closest-prior-art-and-contribution-boundary)
 
-The last full unit preflight recorded for the retained experiment passed 89 tests. Subsequent synthetic checks and the offline replay used zero new order decisions.
+The ledger records successful full unit-test discovery before freeze at 2026-12-02T21:24:44.367536+00:00.
 
 ## Calibration and scheduling
 
@@ -169,10 +169,12 @@ The next scientific step is to seek a parameter-uniform sign argument beyond the
 
 ## Charges
 
+These totals reflect the ledger before the current report render and its outcome.
+
 | Measure | Total |
 | --- | ---: |
 | Experimental seconds charged | 591.934 |
-| Reporting seconds charged | 84.912 |
+| Reporting seconds charged | 88.999 |
 | Route decisions charged | 1180 / 1200 |
 | Prefix terms charged | 32600 / 200000 |
 
