@@ -1,0 +1,415 @@
+{
+  "config_sha256": "38415d05b3adfef7642266c51d02d06aeb4409a7ac31a062ef918b1eb8df36c5",
+  "protected_scheduled_decisions": 836,
+  "schedule": [
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 16,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "1/4"
+      },
+      "case_id": "16|1/4|3/8|1/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 16,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "1/4"
+      },
+      "case_id": "16|1/4|3/8|1/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 16,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "1/4"
+      },
+      "case_id": "16|1/4|3/8|4/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 16,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "1/4"
+      },
+      "case_id": "16|1/4|3/8|4/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 16,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "9/1"
+      },
+      "case_id": "16|9/1|3/8|1/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 16,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "9/1"
+      },
+      "case_id": "16|9/1|3/8|1/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 16,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "9/1"
+      },
+      "case_id": "16|9/1|3/8|4/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 16,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "9/1"
+      },
+      "case_id": "16|9/1|3/8|4/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 3,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "1/4"
+      },
+      "case_id": "3|1/4|3/8|1/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 3,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "1/4"
+      },
+      "case_id": "3|1/4|3/8|1/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 3,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "1/4"
+      },
+      "case_id": "3|1/4|3/8|4/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 3,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "1/4"
+      },
+      "case_id": "3|1/4|3/8|4/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 3,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "9/1"
+      },
+      "case_id": "3|9/1|3/8|1/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 3,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "9/1"
+      },
+      "case_id": "3|9/1|3/8|1/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 3,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "9/1"
+      },
+      "case_id": "3|9/1|3/8|4/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 3,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "9/1"
+      },
+      "case_id": "3|9/1|3/8|4/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 4,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "1/4"
+      },
+      "case_id": "4|1/4|3/8|1/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 4,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "1/4"
+      },
+      "case_id": "4|1/4|3/8|1/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 4,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "1/4"
+      },
+      "case_id": "4|1/4|3/8|4/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 4,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "1/4"
+      },
+      "case_id": "4|1/4|3/8|4/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 4,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "9/1"
+      },
+      "case_id": "4|9/1|3/8|1/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 4,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "9/1"
+      },
+      "case_id": "4|9/1|3/8|1/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 4,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "9/1"
+      },
+      "case_id": "4|9/1|3/8|4/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 4,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "9/1"
+      },
+      "case_id": "4|9/1|3/8|4/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 8,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "1/4"
+      },
+      "case_id": "8|1/4|3/8|1/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 8,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "1/4"
+      },
+      "case_id": "8|1/4|3/8|1/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 8,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "1/4"
+      },
+      "case_id": "8|1/4|3/8|4/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 8,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "1/4"
+      },
+      "case_id": "8|1/4|3/8|4/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 8,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "9/1"
+      },
+      "case_id": "8|9/1|3/8|1/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 8,
+        "gap": "3/8",
+        "load": "1/5",
+        "s": "9/1"
+      },
+      "case_id": "8|9/1|3/8|1/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 8,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "9/1"
+      },
+      "case_id": "8|9/1|3/8|4/5",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": false,
+      "case": {
+        "d": 8,
+        "gap": "3/8",
+        "load": "4/5",
+        "s": "9/1"
+      },
+      "case_id": "8|9/1|3/8|4/5",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 120
+    },
+    {
+      "calibration_stress": true,
+      "case": {
+        "d": 16,
+        "gap": "3/8",
+        "load": "99/100",
+        "s": "9/1"
+      },
+      "case_id": "16|9/1|3/8|99/100",
+      "route": "descartes_first",
+      "tuple_ceiling_seconds": 180
+    },
+    {
+      "calibration_stress": true,
+      "case": {
+        "d": 16,
+        "gap": "3/8",
+        "load": "99/100",
+        "s": "9/1"
+      },
+      "case_id": "16|9/1|3/8|99/100",
+      "route": "root_reference",
+      "tuple_ceiling_seconds": 180
+    }
+  ],
+  "schema_version": 1
+}

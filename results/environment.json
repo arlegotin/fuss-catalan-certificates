@@ -1,40 +1,42 @@
 {
   "active_workload": [
-    "363  57.8  18816 /System/Library/PrivateFrameworks/CoreDuetContext.framework/Resources/contextstored",
-    "  353  56.5 103904 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds",
-    "71906  41.3  23696 /opt/homebrew/Cellar/python@3.12/3.12.9/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python",
-    "  364  30.0 783328 /usr/libexec/xprotectd",
-    "71907  12.5  23280 /opt/homebrew/Cellar/python@3.12/3.12.9/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python",
-    "32000  11.6 1202080 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores",
-    "47415   8.9 679216 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.89/Helpers/Google Chrome Helper (Aperitif Renderer).app/Contents/MacOS/Google Chrome Helper (Aperitif Renderer)",
-    "  397   8.7 168944 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer",
-    "39037   7.4 250832 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.89/Helpers/Google Chrome Helper (Aperitif).app/Contents/MacOS/Google Chrome Helper (Aperitif)",
-    " 1096   7.3 464528 /Applications/Zed.app/Contents/MacOS/zed",
-    "51961   5.8 659600 /Users/artemlegotin/.codex-a/packages/app-server-daemon/releases/0.173.0-aarch64-apple-darwin/bin/codex",
-    "66954   3.8 116560 /Users/artemlegotin/.nvm/versions/node/v22.14.0/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex"
+    "32000 140.5 872192 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores",
+    "  353  57.6  48496 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds",
+    "13516  43.8  26672 /opt/homebrew/Cellar/python@3.12/3.12.9/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python",
+    "  364  41.9 1006944 /usr/libexec/xprotectd",
+    "13158  30.9 894160 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.89/Helpers/Google Chrome Helper (Aperitif Renderer).app/Contents/MacOS/Google Chrome Helper (Aperitif Renderer)",
+    "13518  16.5  25296 /opt/homebrew/Cellar/python@3.12/3.12.9/Frameworks/Python.framework/Versions/3.12/Resources/Python.app/Contents/MacOS/Python",
+    "13517  13.9  19760 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared",
+    "13209   8.8  21152 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared",
+    "13211   8.1  21264 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared",
+    "39031   7.8 628352 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "13137   7.3  19184 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared",
+    "13354   7.1  21200 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared"
   ],
-  "captured_utc": "2026-12-02T20:28:10Z",
+  "captured_utc": "2026-12-02T21:31:23Z",
   "chip": "Apple M3 Max",
   "clock": {
     "implementation": "mach_absolute_time()",
     "resolution_seconds": 4.166666666666667e-08
   },
   "disk": {
-    "free_bytes": 149022789632,
+    "free_bytes": 147548340224,
     "path": "/Users/artemlegotin/Documents/git_alter/fuss-catalan-certificates",
     "total_bytes": 930662584320
   },
   "limits": {
+    "constructive_seconds": 900,
     "experiment_seconds": 14400,
     "max_new_disk_bytes": 2147483648,
     "max_rss_bytes": 4294967296,
     "minimum_free_disk_bytes": 4294967296,
+    "reporting_seconds": 3600,
     "stop_new_jobs_seconds": 12000
   },
   "load_average": [
-    4.41650390625,
-    8.1591796875,
-    8.55419921875
+    23.7890625,
+    21.24658203125,
+    21.28076171875
   ],
   "physical_ram_bytes": 38654705664,
   "power": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22151267)\t100%; charged; 0:00 remaining present: true",
