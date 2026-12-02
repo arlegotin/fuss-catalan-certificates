@@ -1,0 +1,4 @@
+phase,status,reason,scheduled_cases,scheduled_executions,attempted_executions,original_executions,repeat_executions,attempts,replacements,invalidated,verified_active,disagreements,charged_seconds,charged_decisions,charged_prefix_terms,orchestration_seconds
+calibration,passed,Both independently verified routes agreed on all seventeen pilot tuples. Full tier met the predeclared projection and headroom checks.,17,34,34,34,0,34,0,0,34,0,18.791980331006926,68,0,
+main,complete,,144,360,360,288,72,360,0,0,360,0,202.695928628018,720,0,33.74525845499011
+stress,complete,,12,24,24,24,0,24,0,0,24,0,146.23063795699272,48,0,3.050754584997776

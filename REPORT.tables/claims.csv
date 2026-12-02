@@ -1,0 +1,7 @@
+claim,status,basis
+Degree-three real-shape theorem,supported,"For d=3, 0<s≤5, t>s, 0<p<1/3 and integer b≥0, the shifted order holds exactly when L₃≤1. The least tail-admissible shift is the exact W∞ distance."
+Source reproduction and exact controls,supported,Source reproduction replay verified the retained evidence. Smoke control replay verified the retained evidence.
+Locked finite extension,supported,120/120 outside-domain cases have matching verified routes.
+Bounded stress,supported,12/12 cases have matching verified routes. Group C checks ratio shape at fixed shifts without a probability input.
+Paired route comparison,supported,The comparison requires observed cold times for matching independently replayed case and execution pairs in the locked main phase.
+Universality and publication novelty,inconclusive,"The finite rational matrix leaves general degrees, all real shapes outside the proved subdomain, and publication priority open."

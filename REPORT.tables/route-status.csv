@@ -1,0 +1,7 @@
+phase,route,status,count
+calibration,descartes_first,complete,17
+calibration,root_reference,complete,17
+main,descartes_first,complete,180
+main,root_reference,complete,180
+stress,descartes_first,complete,12
+stress,root_reference,complete,12
