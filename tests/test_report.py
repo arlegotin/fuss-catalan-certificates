@@ -133,3 +133,107 @@ class EarlyReportTests(unittest.TestCase):
             self.assertIn("Gate 1 status: passed.", content)
             self.assertIn("Verified originals and environment", content)
             self.assertNotIn("Recorded reason:", content)
+
+
+def execution(case_id, route, status, *, round_id="original", attempts=()):
+    return {
+        "case_id": case_id, "route": route, "status": status, "execution_id": round_id,
+        "attempts": list(attempts), "case": {"d": 3, "s": "1/10", "gap": "1/7", "load": "1/2"},
+        "analytic_control": True, "kind": "probability", "group": None,
+        "active_attempt_id": attempts[-1]["attempt_id"] if attempts else None,
+    }
+
+
+def attempted(identifier, status="complete", elapsed=0.25, *, invalidated=False, supersedes=None):
+    return {
+        "attempt_id": identifier,
+        "reservation": {"tuple_ceiling_seconds": 120, "supersedes": supersedes},
+        "outcome": {"status": status, "elapsed_seconds": elapsed, "cold_seconds": elapsed,
+                    "decisions": 2, "prefix_terms": 3, "requests": []},
+        "invalidation": {"reason": "incorrect implementation"} if invalidated else None,
+    }
+
+
+class FinalReportTests(unittest.TestCase):
+    def test_partial_plan_counts_base_cases_once_and_excludes_invalid_pairs(self):
+        from fuss_cert.report import analyze_phases
+
+        shortcut, reference = "descartes_first", "root_reference"
+        rows = [
+            execution("first", shortcut, "complete", attempts=[attempted("a")]),
+            execution("first", reference, "unresolved_time", attempts=[attempted("b", "unresolved_time", 120)]),
+            execution("first", shortcut, "complete", round_id="repeat-1", attempts=[attempted("c")]),
+            execution("first", reference, "complete", round_id="repeat-1", attempts=[attempted("d")]),
+            execution("second", shortcut, "complete", attempts=[
+                attempted("e", invalidated=True), attempted("f", supersedes="e"),
+            ]),
+            execution("second", reference, "missing"),
+        ]
+        replay = {"attempts": {name: {"status": "verified", "decision": {"shifts": [0, 1], "truth": True}}
+                               for name in "acdf"}}
+        summary = analyze_phases({"main": {"executions": rows, "status": "pending"}}, replay)
+        coverage = [row for row in summary["coverage"] if row["dimension"] == "all"]
+        self.assertEqual(len(coverage), 1)
+        self.assertEqual((coverage[0]["scheduled"], coverage[0]["any_verified"],
+                          coverage[0]["matched_verified"]), (2, 2, 0))
+        self.assertEqual(summary["phases"][0]["charged_decisions"], 12)
+        self.assertEqual(summary["phases"][0]["charged_prefix_terms"], 18)
+        self.assertEqual(summary["phases"][0]["charged_seconds"], 121.25)
+        self.assertEqual(summary["phases"][0]["replacements"], 1)
+        self.assertEqual({row["attempt_status"] for row in summary["attempts"]},
+                         {"complete", "unresolved_time", "missing", "invalidated"})
+        self.assertEqual({row["execution_id"] for row in summary["pairs"]}, {"repeat-1"})
+
+    def test_projection_stop_names_unfunded_tier_and_observed_driver(self):
+        from fuss_cert.artifacts import write_json
+        from fuss_cert.report import report
+
+        with tempfile.TemporaryDirectory() as directory:
+            results = Path(directory) / "results"
+            append_event(results / "ledger.jsonl", event="gate", gate=3,
+                         status="stopped", reason="projection cap")
+            write_json(results / "calibration" / "calibration.json", {
+                "selection": {"status": "projection_stop", "tier": "stop",
+                              "projections": {"reduced": {"seconds": 9000, "failures": ["main_seconds"]}}},
+                "rows": [{"case_id": "high-load-probe", "route": "root_reference", "status": "complete",
+                          "cold_seconds": 105, "calibration_stress": True}],
+            })
+            out = Path(directory) / "report.md"
+            report(results, out)
+            self.assertIn("high-load-probe", out.read_text())
+            self.assertIn("scheduling estimate", out.read_text())
+            self.assertIn("main_seconds", out.read_text())
+
+    def test_witness_and_complete_tier_have_distinct_verdicts(self):
+        from fuss_cert.report import claim_rows
+
+        complete = {
+            "coverage": [{"phase": "main", "dimension": "all", "value": "all",
+                          "scheduled": 1, "matched_verified": 1}, {
+                          "phase": "main", "dimension": "domain", "value": "outside",
+                          "scheduled": 1, "matched_verified": 1}],
+            "phases": [{"phase": "main", "status": "complete", "disagreements": 0}],
+            "pairs": [{"phase": "main"}], "witnesses": [], "shape_failures": [],
+        }
+        gates = {1: {"status": "passed"}, 2: {"status": "passed"}}
+        claims = {r["claim"]: r["status"] for r in claim_rows(gates, complete, {"status": "passed"})}
+        self.assertEqual(claims["Locked finite extension"], "supported")
+        complete["witnesses"].append({"case_id": "x", "witness_k": 12})
+        claims = {r["claim"]: r["status"] for r in claim_rows(gates, complete, {"status": "passed"})}
+        self.assertEqual(claims["Locked finite extension"], "falsified")
+
+    def test_gate_two_stop_is_reported_without_any_benchmark_tables(self):
+        from fuss_cert.report import report
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            results = root / "results"
+            ledger = results / "ledger.jsonl"
+            append_event(ledger, event="gate", gate=1, status="passed")
+            append_event(ledger, event="gate", gate=2, status="failed", reason="exact source discrepancy")
+            out = root / "REPORT.md"
+            report(results, out)
+            self.assertIn("Last reached gate: **Gate 2**", out.read_text())
+            self.assertIn("exact source discrepancy", out.read_text())
+            self.assertNotIn("## Paired timing", out.read_text())
+            self.assertFalse(out.with_suffix(".tables").exists())

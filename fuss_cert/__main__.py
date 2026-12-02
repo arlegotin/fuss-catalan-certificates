@@ -1,9 +1,11 @@
 """Command line entry point for the certificate study."""
 
 import argparse
+from hashlib import sha256
 import os
 from pathlib import Path
 import sys
+from time import monotonic
 from zipfile import BadZipFile
 
 from .artifacts import require_distinct_paths, write_json
@@ -11,6 +13,8 @@ from .confirmation import MANIFEST, freeze_protocol, run_phase
 from .controls import SMOKE_EVIDENCE, smoke
 from .derivations import EVIDENCE_FILENAME, derive
 from .report import report
+from .evidence import VERIFICATION, verify_all
+from .ledger import append_event, read_events
 from .protocol import CALIBRATION_EVIDENCE
 from .run import calibrate, inspect_target, supervise_stage
 from .source import SOURCE_COMPARISON, require_source_assertions, source_check, stage_inputs
@@ -58,7 +62,11 @@ def main(argv: list[str] | None = None) -> int:
     run_cmd.add_argument("--phase", choices=("main", "stress"), required=True)
     run_cmd.add_argument("--out", type=Path, required=True)
 
+    verification_cmd = commands.add_parser("verify-all", help="independently replay retained certificate evidence")
+    verification_cmd.add_argument("--results", type=Path, required=True)
+
     report_cmd = commands.add_parser("report", help="write the study status from the ledger")
+    report_cmd.add_argument("--protocol", type=Path)
     report_cmd.add_argument("--results", type=Path, required=True)
     report_cmd.add_argument("--out", type=Path, required=True)
 
@@ -109,7 +117,15 @@ def main(argv: list[str] | None = None) -> int:
                 return supervise_stage(argv, results=args.out.parent, evidence=args.out)
             if args.command == "derive":
                 return supervise_stage(argv, results=args.results, evidence=args.out / EVIDENCE_FILENAME)
-            return supervise_stage(argv, results=args.results, evidence=args.out)
+            evidence = args.results / VERIFICATION if args.command == "verify-all" else args.out
+            status = supervise_stage(argv, results=args.results, evidence=evidence)
+            if args.command == "verify-all" and status == 0:
+                ledger = args.results / "ledger.jsonl"
+                latest = next(row for row in reversed(read_events(ledger))
+                              if row["event"] == "gate" and row["gate"] == 7)
+                print(f"Evidence replay {latest['status']}. Receipt saved to {evidence}")
+                return int(latest["status"] == "invalid")
+            return status
 
         if args.command == "stage":
             require_distinct_paths(args.provenance, args.provenance.parent / "ledger.jsonl")
@@ -129,8 +145,20 @@ def main(argv: list[str] | None = None) -> int:
             if not smoke_report["verified"]:
                 raise ValueError(f"correctness control failed, see {evidence}")
             print(f"Correctness controls recorded in {evidence}")
+        elif args.command == "verify-all":
+            ledger = args.results / "ledger.jsonl"
+            attempt = next((row for row in reversed(read_events(ledger))
+                            if row["event"] == "stage_start" and row.get("stage") == "verify-all"), {})
+            deadline = max(monotonic(), attempt.get("deadline_monotonic", monotonic()) - 1)
+            replay = verify_all(args.results, deadline=deadline)
+            receipt = args.results / VERIFICATION
+            append_event(ledger, event="gate", gate=7, phase="reporting", status=replay["status"],
+                         reason={"passed": "Retained proofs independently replayed.",
+                                 "invalid": "One or more evidence checks failed independent replay.",
+                                 "inconclusive": "Some evidence could not be independently replayed."}[replay["status"]],
+                         evidence=[{"path": str(receipt), "sha256": sha256(receipt.read_bytes()).hexdigest()}])
         else:
-            report(args.results, args.out)
+            report(args.results, args.out, protocol_path=args.protocol)
     except (OSError, ValueError, BadZipFile) as error:
         print(f"{args.command}: {error}", file=sys.stderr)
         return 1

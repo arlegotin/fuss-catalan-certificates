@@ -174,15 +174,21 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
         start = time.monotonic()
         events = reconcile_reservations(ledger)
         stage_name = command[0]
-        is_report = stage_name == "report"
+        is_report = stage_name in {"report", "verify-all"}
         correctness = stage_name in ("source-check", "smoke")
         study_phase = "correctness" if correctness else "constructive"
         stage_context = {"stage": stage_name, "phase": "reporting" if is_report else study_phase}
         stopped = None
         baseline = None
         if is_report:
-            spent = sum(entry["elapsed_seconds"] for entry in events if entry.get("phase") == "reporting")
+            spent = sum(entry["elapsed_seconds"] for entry in events
+                        if entry.get("phase") == "reporting" or entry.get("gate") == 7)
             remaining = REPORTING_SECONDS - spent
+            if stage_name == "verify-all":
+                from .evidence import RESERVE_SECONDS
+                remaining = min(remaining, RESERVE_SECONDS - spent)
+                if remaining <= 0:
+                    stopped = "the 40-minute evidence replay reserve is exhausted"
         else:
             gate = 2 if correctness else 1
             gate_seconds = CORRECTNESS_SECONDS if correctness else CONSTRUCTIVE_SECONDS
@@ -219,12 +225,14 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
             maximum_rss = 256 * 2**20
         reserved_seconds = max(0, remaining) if stopped is None else 0
         reserve_smoke = stopped is None and stage_name == "smoke"
+        replay_prefix = (max(0, MAX_TOTAL_PREFIX_TERMS - sum(entry["prefix_terms"] for entry in events))
+                         if stopped is None and stage_name == "verify-all" else 0)
         append_event(
             ledger, event="stage_start", attempt_id=attempt, status="running", argv=command,
             reservation_outcome_event="stage_outcome",
-            reserved_seconds=reserved_seconds,
+            reserved_seconds=reserved_seconds, deadline_monotonic=start + reserved_seconds,
             reserved_decisions=SMOKE_DECISION_LIMIT if reserve_smoke else 0,
-            reserved_prefix_terms=SMOKE_PREFIX_LIMIT if reserve_smoke else 0,
+            reserved_prefix_terms=SMOKE_PREFIX_LIMIT if reserve_smoke else replay_prefix,
             stderr=str(stderr), stdout=str(stdout) if stdout is not None else None,
             disk_baseline_bytes=baseline, rss_limit_bytes=maximum_rss, **stage_context,
         )
@@ -255,6 +263,17 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
             except (OSError, KeyError, ValueError):
                 charges.update(decisions=SMOKE_DECISION_LIMIT, prefix_terms=SMOKE_PREFIX_LIMIT,
                                accounting="conservative smoke charge because exact usage was unavailable")
+        if stage_name == "verify-all" and stopped is None:
+            try:
+                if outcome.returncode != 0:
+                    raise ValueError("verification exited before recording charges")
+                replay_charge = json.loads(evidence.read_text(encoding="utf-8"))["prefix_terms"]
+                if type(replay_charge) is not int or not 0 <= replay_charge <= replay_prefix:
+                    raise ValueError("invalid verification prefix charge")
+                charges["prefix_terms"] = replay_charge
+            except (OSError, KeyError, ValueError):
+                charges["prefix_terms"] = replay_prefix
+                charges["accounting"] = "conservative replay prefix charge because exact usage was unavailable"
         append_event(
             ledger, event="stage_outcome", attempt_id=attempt,
             stderr=str(stderr) if stderr.exists() else None,
