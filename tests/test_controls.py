@@ -12,6 +12,12 @@ from fuss_cert.verify import verify_certificate
 
 
 class ControlTests(unittest.TestCase):
+    def test_rejects_replaced_source_theorem_case(self):
+        config = json.loads((Path(__file__).parent.parent / "config.json").read_text())
+        config["controls"]["source_theorems"][0]["load"] = "1/12"
+        with self.assertRaises(ValueError):
+            controls.theorem_cases(config)
+
     def test_source_theorem_cases_and_both_adjacent_shifts(self):
         def parameters(d, s, gap, load, shift):
             return d, Fraction(s), Fraction(gap), Fraction(load), shift

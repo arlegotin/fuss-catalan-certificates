@@ -33,6 +33,13 @@ _RARE_CERTIFICATES = {
     615: "28f8bd615e9d47b5c267ac4007f3d7e0bae2b53d15f598a53efa3f3f7398703b",
     616: "d10b3273297870d907cfb5cf322d3ab73d43e7817a853fcbef27e23312a6eee5",
 }
+_THEOREM_CASES = frozenset(
+    (2, Fraction(3, 2), Fraction(2, 5), Fraction(load), shift)
+    for load, shift in (("1/10", 1), ("1/3", 1), ("2/3", 3), ("9/10", 28))
+) | frozenset(
+    (d, Fraction(7, 3), Fraction(2), Fraction(1, 2), shift)
+    for d, shift in ((3, 5), (4, 5), (8, 4), (16, 4))
+)
 
 
 def theorem_cases(config: dict):
@@ -44,8 +51,10 @@ def theorem_cases(config: dict):
         )
     except (KeyError, TypeError) as error:
         raise ValueError("config must provide the fixed source theorem cases") from error
-    if len(cases) != 8 or len(set(cases)) != 8:
-        raise ValueError("config must specify eight distinct source theorem cases")
+    if (len(cases) != len(_THEOREM_CASES)
+            or any(type(d) is not int or type(shift) is not int for d, _, _, _, shift in cases)
+            or set(cases) != _THEOREM_CASES):
+        raise ValueError("config must specify the eight preregistered source theorem cases and shifts")
     return cases
 
 

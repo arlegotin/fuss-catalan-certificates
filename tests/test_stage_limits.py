@@ -4,10 +4,37 @@ import sys
 import tempfile
 import unittest
 
-from fuss_cert.ledger import append_event
+from fuss_cert.ledger import append_event, read_events
 
 
 class StageLimitsTests(unittest.TestCase):
+    def test_interrupted_smoke_reservation_is_charged_once_before_the_gate_check(self):
+        with tempfile.TemporaryDirectory() as directory:
+            results = Path(directory) / "results"
+            ledger = results / "ledger.jsonl"
+            prior = append_event(
+                ledger, event="stage_start", attempt_id="interrupted-smoke", status="running",
+                stage="smoke", gate=2, phase="correctness",
+                reservation_outcome_event="stage_outcome",
+                reserved_seconds=1200, reserved_decisions=21, reserved_prefix_terms=1478,
+            )
+            for attempt in ("first", "second"):
+                result = subprocess.run(
+                    [sys.executable, "-m", "fuss_cert", "source-check", "--package", "unused",
+                     "--out", str(results / attempt)],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("correctness stage budget exhausted", result.stderr)
+
+            outcomes = [event for event in read_events(ledger) if event["event"] == "stage_outcome"
+                        and event["attempt_id"] == prior["attempt_id"]]
+            self.assertEqual(len(outcomes), 1)
+            self.assertEqual(outcomes[0]["status"], "interrupted")
+            self.assertEqual(outcomes[0]["elapsed_seconds"], 1200)
+            self.assertEqual(outcomes[0]["decisions"], 21)
+            self.assertEqual(outcomes[0]["prefix_terms"], 1478)
+
     def test_constructive_cap_prevents_inspection(self):
         with tempfile.TemporaryDirectory() as directory:
             results = Path(directory) / "results"

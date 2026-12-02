@@ -54,3 +54,27 @@ def read_events(path: Path) -> list[dict]:
     if any(entry.get("schema_version") != SCHEMA_VERSION for entry in events):
         raise ValueError(f"{path}: unsupported ledger schema version")
     return events
+
+
+def reconcile_reservations(path: Path) -> list[dict]:
+    """Charge unfinished attempts once while the caller holds the shared worker lock."""
+    events = read_events(path)
+    closed = {(entry.get("attempt_id"), entry["event"]) for entry in events}
+    for entry in tuple(events):
+        if "reservation_outcome_event" not in entry:
+            continue
+        outcome = entry["reservation_outcome_event"]
+        attempt = entry["attempt_id"]
+        if (attempt, outcome) in closed:
+            continue
+        context = {key: entry[key] for key in ("stage", "phase", "gate", "stdout", "stderr")
+                   if key in entry}
+        events.append(append_event(
+            path, event=outcome, attempt_id=attempt, status="interrupted",
+            reason="worker supervisor interrupted before recording an outcome",
+            elapsed_seconds=entry["reserved_seconds"], decisions=entry["reserved_decisions"],
+            prefix_terms=entry["reserved_prefix_terms"], accounting="conservative reservation",
+            **context,
+        ))
+        closed.add((attempt, outcome))
+    return events

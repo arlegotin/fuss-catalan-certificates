@@ -16,7 +16,7 @@ from uuid import uuid4
 
 from .artifacts import require_distinct_paths, write_json
 from .controls import SMOKE_DECISION_LIMIT, SMOKE_PREFIX_LIMIT
-from .ledger import append_event, read_events
+from .ledger import append_event, reconcile_reservations
 from .worker import GIB, POLL_SECONDS, Limits, Outcome, project_bytes, supervise
 
 
@@ -172,7 +172,7 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
             print("another study stage is running", file=sys.stderr)
             return 1
         start = time.monotonic()
-        events = read_events(ledger)
+        events = reconcile_reservations(ledger)
         stage_name = command[0]
         is_report = stage_name == "report"
         correctness = stage_name in ("source-check", "smoke")
@@ -217,8 +217,15 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
         except (AttributeError, OSError, ValueError):
             # Keep lightweight exact commands usable with a conservative cap.
             maximum_rss = 256 * 2**20
+        reserved_seconds = max(0, remaining) if stopped is None else 0
+        reserve_smoke = stopped is None and stage_name == "smoke"
         append_event(
             ledger, event="stage_start", attempt_id=attempt, status="running", argv=command,
+            reservation_outcome_event="stage_outcome",
+            reserved_seconds=reserved_seconds,
+            reserved_decisions=SMOKE_DECISION_LIMIT if reserve_smoke else 0,
+            reserved_prefix_terms=SMOKE_PREFIX_LIMIT if reserve_smoke else 0,
+            stderr=str(stderr), stdout=str(stdout) if stdout is not None else None,
             disk_baseline_bytes=baseline, rss_limit_bytes=maximum_rss, **stage_context,
         )
         if stopped:
@@ -226,9 +233,9 @@ def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int
         else:
             outcome = supervise(
                 [sys.executable, "-m", "fuss_cert", "--_worker", *command],
-                stderr=stderr, stdout=stdout, disk_root=Path.cwd(),
+                stderr=stderr, stdout=stdout, disk_root=Path.cwd(), pass_fds=(lock.fileno(),),
                 limits=Limits(
-                    deadline=start + max(0, remaining),
+                    deadline=start + reserved_seconds,
                     rss_bytes=maximum_rss,
                     min_free_bytes=0 if is_report else MIN_FREE_DISK_BYTES,
                     max_new_bytes=None if is_report else MAX_NEW_DISK_BYTES,

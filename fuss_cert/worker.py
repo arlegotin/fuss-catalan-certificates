@@ -113,7 +113,7 @@ def _stop_group(group: int) -> None:
 
 
 def supervise(command: list[str], *, stderr: Path, disk_root: Path, limits: Limits,
-              stdout: Path | None = None) -> Outcome:
+              stdout: Path | None = None, pass_fds: tuple[int, ...] = ()) -> Outcome:
     """Sample group RSS and disk every 100 ms and reap the primary worker."""
     start = monotonic()
     if start >= limits.deadline:
@@ -139,7 +139,8 @@ def supervise(command: list[str], *, stderr: Path, disk_root: Path, limits: Limi
         stdout.parent.mkdir(parents=True, exist_ok=True)
     with stderr.open("wb") as file, (stdout.open("wb") if stdout else nullcontext()) as output:
         try:
-            process = subprocess.Popen(command, stdout=output, stderr=file, start_new_session=True)
+            process = subprocess.Popen(command, stdout=output, stderr=file, start_new_session=True,
+                                       pass_fds=pass_fds)
         except OSError as error:
             return Outcome("launch_error", monotonic() - start, reason=str(error))
 
