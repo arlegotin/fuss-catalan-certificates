@@ -1,0 +1,159 @@
+{
+  "binding": {
+    "attempt_id": "934b37477fdb451e88459e86f4d9acfd",
+    "case": {
+      "d": 4,
+      "gap": "2/5",
+      "s": "250/1",
+      "shifts": [
+        1,
+        65536
+      ]
+    },
+    "code_sha256": "a5f72db7fe2a110426199c04453f8a667cb7af37952a145ffe534ccaed2d704f",
+    "config_sha256": "38415d05b3adfef7642266c51d02d06aeb4409a7ac31a062ef918b1eb8df36c5",
+    "execution_id": "original",
+    "phase": "stress",
+    "protocol_sha256": "2e3234d77d0b8b870e03aa6676d682e885752d6bf83f101929def1d6f68c8dbd",
+    "route": "descartes_first"
+  },
+  "case": {
+    "d": 4,
+    "gap": "2/5",
+    "s": "250/1",
+    "shifts": [
+      1,
+      65536
+    ]
+  },
+  "kind": "shape_only",
+  "reason": null,
+  "requests": [
+    {
+      "certificate": {
+        "attempt": "934b37477fdb451e88459e86f4d9acfd",
+        "input": {
+          "b": "0x1",
+          "d": "0x4",
+          "s": [
+            "0xfa",
+            "0x1"
+          ],
+          "t": [
+            "0x4e4",
+            "0x5"
+          ]
+        },
+        "kind": "shape_only",
+        "polynomial": {
+          "coefficients": [
+            "-0x175fb5ed24aa7868",
+            "-0x19cf2beeaeed032",
+            "-0xb2b6ca188b719",
+            "-0x2532792c8736",
+            "-0x37ce2eee39",
+            "-0x10a238a6",
+            "0x1b58c8"
+          ],
+          "normalization": "positive_primitive",
+          "order": "ascending"
+        },
+        "proof": "descartes",
+        "route": "descartes_first",
+        "schema_version": 1,
+        "status": "certified_true_shape",
+        "variations": 1
+      },
+      "producer_prefix_terms": 0,
+      "shift": 1,
+      "verification": {
+        "reason": null,
+        "status": "certified_true_shape",
+        "verified": true
+      },
+      "verifier_prefix_terms": 0
+    },
+    {
+      "certificate": {
+        "attempt": "934b37477fdb451e88459e86f4d9acfd",
+        "input": {
+          "b": "0x10000",
+          "d": "0x4",
+          "s": [
+            "0xfa",
+            "0x1"
+          ],
+          "t": [
+            "0x4e4",
+            "0x5"
+          ]
+        },
+        "kind": "shape_only",
+        "polynomial": {
+          "coefficients": [
+            "-0x13c465657ac51bb62be0cc654b1",
+            "-0x80557a4d51f10cfe76eb14fe0",
+            "-0xc82d6524ba8843d9fd86f79",
+            "0x1ddb761175f5389ec4525",
+            "0x5f042cea4b7a4ab1e",
+            "0x6157437268ebb",
+            "0x20f639d0c"
+          ],
+          "normalization": "positive_primitive",
+          "order": "ascending"
+        },
+        "proof": "descartes",
+        "route": "descartes_first",
+        "schema_version": 1,
+        "status": "certified_true_shape",
+        "variations": 1
+      },
+      "producer_prefix_terms": 0,
+      "shift": 65536,
+      "verification": {
+        "reason": null,
+        "status": "certified_true_shape",
+        "verified": true
+      },
+      "verifier_prefix_terms": 0
+    }
+  ],
+  "schema_version": 1,
+  "shifts": [
+    1,
+    65536
+  ],
+  "status": "complete",
+  "timing": {
+    "components_seconds": {
+      "polynomial": 0.0009860839927569032,
+      "prefix": null,
+      "root": null,
+      "search": null,
+      "shortcut": 5.416004569269717e-06,
+      "tail": null,
+      "verification": 0.0026395010063424706
+    },
+    "core_seconds": 0.004378459008876234,
+    "core_unavailable": null,
+    "inner_below_10ms": true,
+    "inner_finished_monotonic": 115213.5941115,
+    "inner_seconds": 0.004378459008876234,
+    "inner_started_monotonic": 115213.589733041,
+    "module_started_monotonic": 115213.569083833,
+    "root_children": [],
+    "unobserved_components": {
+      "prefix": "component not reached or not used",
+      "root": "component not reached or not used",
+      "search": "component not reached or not used",
+      "tail": "component not reached or not used"
+    }
+  },
+  "usage": {
+    "decisions": 2,
+    "peak_integer_bits": 111,
+    "peak_polynomial_coefficient_bits": 105,
+    "prefix_terms": 0,
+    "shift_search_comparisons": 0
+  }
+}

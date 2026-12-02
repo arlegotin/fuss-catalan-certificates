@@ -1,0 +1,195 @@
+{
+  "binding": {
+    "attempt_id": "dc8ae4c4cea14500854918437f582b8e",
+    "case": {
+      "d": 3,
+      "gap": "1/7",
+      "load": "1/2",
+      "s": "1/10"
+    },
+    "code_sha256": "a5f72db7fe2a110426199c04453f8a667cb7af37952a145ffe534ccaed2d704f",
+    "config_sha256": "38415d05b3adfef7642266c51d02d06aeb4409a7ac31a062ef918b1eb8df36c5",
+    "execution_id": "original",
+    "phase": "main",
+    "protocol_sha256": "2e3234d77d0b8b870e03aa6676d682e885752d6bf83f101929def1d6f68c8dbd",
+    "route": "descartes_first"
+  },
+  "case": {
+    "d": 3,
+    "gap": "1/7",
+    "load": "1/2",
+    "s": "1/10"
+  },
+  "kind": "probability",
+  "reason": null,
+  "requests": [
+    {
+      "certificate": {
+        "attempt": "dc8ae4c4cea14500854918437f582b8e",
+        "input": {
+          "b": "0x3",
+          "d": "0x3",
+          "p": [
+            "0x1",
+            "0x6"
+          ],
+          "s": [
+            "0x1",
+            "0xa"
+          ],
+          "t": [
+            "0x11",
+            "0x46"
+          ]
+        },
+        "proof": "tail_limit",
+        "route": "descartes_first",
+        "schema_version": 1,
+        "status": "certified_false_tail_limit",
+        "tail": {
+          "exponents": [
+            "0x7",
+            "0x1",
+            "0x15"
+          ],
+          "gap": [
+            "0x1",
+            "0x7"
+          ],
+          "h": [
+            "0x5",
+            "0x4"
+          ],
+          "q": [
+            "0x19",
+            "0x20"
+          ],
+          "ratio": [
+            "0x11",
+            "0x7"
+          ],
+          "sign": 1
+        }
+      },
+      "producer_prefix_terms": 0,
+      "shift": 3,
+      "verification": {
+        "checked_through": 0,
+        "counterexample": false,
+        "reason": null,
+        "status": "certified_false_tail_limit",
+        "verified": true,
+        "witness_replay": null
+      },
+      "verifier_prefix_terms": 0
+    },
+    {
+      "certificate": {
+        "attempt": "dc8ae4c4cea14500854918437f582b8e",
+        "input": {
+          "b": "0x4",
+          "d": "0x3",
+          "p": [
+            "0x1",
+            "0x6"
+          ],
+          "s": [
+            "0x1",
+            "0xa"
+          ],
+          "t": [
+            "0x11",
+            "0x46"
+          ]
+        },
+        "polynomial": {
+          "coefficients": [
+            "0x6f4556115",
+            "0x1a8debf517",
+            "0x1d8e7a43c8",
+            "0x940828234",
+            "0xdf23def0"
+          ],
+          "normalization": "positive_primitive",
+          "order": "ascending"
+        },
+        "proof": "descartes",
+        "route": "descartes_first",
+        "schema_version": 1,
+        "status": "certified_true_shape",
+        "tail": {
+          "exponents": [
+            "0x7",
+            "0x1",
+            "0x1c"
+          ],
+          "gap": [
+            "0x1",
+            "0x7"
+          ],
+          "h": [
+            "0x5",
+            "0x4"
+          ],
+          "q": [
+            "0x19",
+            "0x20"
+          ],
+          "ratio": [
+            "0x11",
+            "0x7"
+          ],
+          "sign": -1
+        },
+        "variations": 0
+      },
+      "producer_prefix_terms": 0,
+      "shift": 4,
+      "verification": {
+        "checked_through": 0,
+        "counterexample": false,
+        "reason": null,
+        "status": "certified_true_shape",
+        "verified": true,
+        "witness_replay": null
+      },
+      "verifier_prefix_terms": 0
+    }
+  ],
+  "schema_version": 1,
+  "shifts": [
+    3,
+    4
+  ],
+  "status": "complete",
+  "timing": {
+    "components_seconds": {
+      "polynomial": 0.0003271249879617244,
+      "prefix": null,
+      "root": null,
+      "search": 5.83749933866784e-05,
+      "shortcut": 1.958003849722445e-06,
+      "tail": 4.149999585933983e-05,
+      "verification": 0.001223125000251457
+    },
+    "core_seconds": 0.0023360000050161034,
+    "core_unavailable": null,
+    "inner_below_10ms": true,
+    "inner_finished_monotonic": 114913.334085333,
+    "inner_seconds": 0.0023360000050161034,
+    "inner_started_monotonic": 114913.331749333,
+    "module_started_monotonic": 114913.311707125,
+    "root_children": [],
+    "unobserved_components": {
+      "prefix": "component not reached or not used",
+      "root": "component not reached or not used"
+    }
+  },
+  "usage": {
+    "decisions": 2,
+    "peak_integer_bits": 162,
+    "peak_polynomial_coefficient_bits": 37,
+    "prefix_terms": 0,
+    "shift_search_comparisons": 5
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "arithmetic_limits": {
+    "max_integer_bits": 20000000,
+    "max_polynomial_coefficient_bits": 65536,
+    "max_prefix_endpoint": 10000,
+    "max_shift": 1000000,
+    "max_shift_search_comparisons": 64,
+    "max_total_prefix_terms": 167430,
+    "root_phase_seconds": 45
+  },
+  "binding": {
+    "attempt_id": "1a14a22b8dfe4638b208a8e8ec8ce5dd",
+    "case": {
+      "d": 3,
+      "gap": "7/3",
+      "load": "1/2",
+      "s": "1/10"
+    },
+    "code_sha256": "a5f72db7fe2a110426199c04453f8a667cb7af37952a145ffe534ccaed2d704f",
+    "config_sha256": "38415d05b3adfef7642266c51d02d06aeb4409a7ac31a062ef918b1eb8df36c5",
+    "execution_id": "original",
+    "phase": "main",
+    "protocol_sha256": "2e3234d77d0b8b870e03aa6676d682e885752d6bf83f101929def1d6f68c8dbd",
+    "route": "descartes_first"
+  },
+  "case": {
+    "d": 3,
+    "gap": "7/3",
+    "load": "1/2",
+    "s": "1/10"
+  },
+  "deadline": 115042.207854583
+}

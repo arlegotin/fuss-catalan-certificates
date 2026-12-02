@@ -1,0 +1,221 @@
+{
+  "binding": {
+    "attempt_id": "343e2671b1cb4f0ea8fcb21e879d3b97",
+    "case": {
+      "d": 16,
+      "gap": "2/5",
+      "load": "1/2",
+      "s": "1/10"
+    },
+    "code_sha256": "a5f72db7fe2a110426199c04453f8a667cb7af37952a145ffe534ccaed2d704f",
+    "config_sha256": "38415d05b3adfef7642266c51d02d06aeb4409a7ac31a062ef918b1eb8df36c5",
+    "execution_id": "original",
+    "phase": "main",
+    "protocol_sha256": "2e3234d77d0b8b870e03aa6676d682e885752d6bf83f101929def1d6f68c8dbd",
+    "route": "descartes_first"
+  },
+  "case": {
+    "d": 16,
+    "gap": "2/5",
+    "load": "1/2",
+    "s": "1/10"
+  },
+  "kind": "probability",
+  "reason": null,
+  "requests": [
+    {
+      "certificate": {
+        "attempt": "343e2671b1cb4f0ea8fcb21e879d3b97",
+        "input": {
+          "b": "0x8",
+          "d": "0x10",
+          "p": [
+            "0x1",
+            "0x20"
+          ],
+          "s": [
+            "0x1",
+            "0xa"
+          ],
+          "t": [
+            "0x1",
+            "0x2"
+          ]
+        },
+        "proof": "tail_limit",
+        "route": "descartes_first",
+        "schema_version": 1,
+        "status": "certified_false_tail_limit",
+        "tail": {
+          "exponents": [
+            "0x5",
+            "0x2",
+            "0x28"
+          ],
+          "gap": [
+            "0x2",
+            "0x5"
+          ],
+          "h": [
+            "0x1f",
+            "0x1e"
+          ],
+          "q": [
+            "0x4f80ded414be191dddf",
+            "0x613b62c597707ef0000"
+          ],
+          "ratio": [
+            "0x5",
+            "0x1"
+          ],
+          "sign": 1
+        }
+      },
+      "producer_prefix_terms": 0,
+      "shift": 8,
+      "verification": {
+        "checked_through": 0,
+        "counterexample": false,
+        "reason": null,
+        "status": "certified_false_tail_limit",
+        "verified": true,
+        "witness_replay": null
+      },
+      "verifier_prefix_terms": 0
+    },
+    {
+      "certificate": {
+        "attempt": "343e2671b1cb4f0ea8fcb21e879d3b97",
+        "input": {
+          "b": "0x9",
+          "d": "0x10",
+          "p": [
+            "0x1",
+            "0x20"
+          ],
+          "s": [
+            "0x1",
+            "0xa"
+          ],
+          "t": [
+            "0x1",
+            "0x2"
+          ]
+        },
+        "polynomial": {
+          "coefficients": [
+            "0x5f4b44085ab518b2c730dcd01a04d44830fb802d91736298db4651",
+            "0x1289da3415178552dc47724d73ffb7dcce53106d09900d9d5e54428c",
+            "0x193b1bbf7caa0c469d8a5df3878a9328e191f16b018a349675027d954",
+            "0x1431d7925fad1092b1279e1981b844c41414fe1346729a1c6cbbefad90",
+            "0xabeeae027452a4eb2d2b3be57e44fea5a223d585d8f0a2a2d4887773d0",
+            "0x4104c6c3fd106afd1ec2841058b6186bcda93f032eb2a3d46b727c356c0",
+            "0x1234ee9f339789cda44875cabbb0ed8e76ab93c3ccce30c42827e4f06040",
+            "0x3e0bdef519843a8ac5a56e4a009ce85fb429ff295349b932f2e81b29b900",
+            "0xa3bd919397954d2a4d62a803b234ec1c6ffbe399f18a0d5a8d9d24b12300",
+            "0x1529c8a51f147a231c471875f8892c2a42fc67e9239044fed03f33edd4400",
+            "0x228d4c36d5a4fa6833b56ad1d15c95f4b48666904a0bc8aeefd2c54d13c00",
+            "0x2cb8e438ee6f8888b0babde13eca13a2afd03b746a785cbb000e3cf313000",
+            "0x2df948fc2d7ba29dcb94a40dc148675b3749655c8a6d50aabbbc870acf000",
+            "0x258b526e703400a0c9dca5b4df72f32dd67f6a4d343601a93443dc2ec4000",
+            "0x18597af7018a2c3c4a85576d6254b96f818686333355135ce3b72b1c6c000",
+            "0xc8b5850b3e2b768294ca0bd847d893a23cb31cc7cbfe65c0658bb05b0000",
+            "0x5245f8bc3e0a1f7de92b4d3a5c1bf23b983ba5764d31970aa9b113400000",
+            "0x1aecf1047de588ff99fff8e49843ed7e7b48fde53fc601990c0d5c000000",
+            "0x7111175a58225725361289dc0ddd8e8ffd98f03123ecaa8c20b00000000",
+            "0x17e6f8ec647573f9205ec47e7e143b3f8cc1dcf59fcbf053df000000000",
+            "0x415649c3f99608717f4d95c4dbe32dcf773e45ed5bc643740000000000",
+            "0x908c271b2204ca1237b3028480bcae1f12786069efac6c00000000000",
+            "0x1028934beb98fb7323dba613968c46942318c0014d7b0000000000000",
+            "0x1743b9c61393852178902e749999ed24f848948da100000000000000",
+            "0x1abc31ff1e03fe37a48aeac46b4fdd28ee7459bc000000000000000",
+            "0x182d882ada93459457d614d4e87d4719ce20d40000000000000000",
+            "0x10d354ccb9aea3d5a6f7ebe845a1f4bbe69000000000000000000",
+            "0x8b1bf5bbdef1cb051201f5f3f70588650000000000000000000",
+            "0x3245065979fc05e3c8ce4da6f92f9c00000000000000000000",
+            "0xb56c405af797176113e9662f864000000000000000000000",
+            "0x133a785fe3ae35289f04222500000000000000000000000"
+          ],
+          "normalization": "positive_primitive",
+          "order": "ascending"
+        },
+        "proof": "descartes",
+        "route": "descartes_first",
+        "schema_version": 1,
+        "status": "certified_true_shape",
+        "tail": {
+          "exponents": [
+            "0x5",
+            "0x2",
+            "0x2d"
+          ],
+          "gap": [
+            "0x2",
+            "0x5"
+          ],
+          "h": [
+            "0x1f",
+            "0x1e"
+          ],
+          "q": [
+            "0x4f80ded414be191dddf",
+            "0x613b62c597707ef0000"
+          ],
+          "ratio": [
+            "0x5",
+            "0x1"
+          ],
+          "sign": -1
+        },
+        "variations": 0
+      },
+      "producer_prefix_terms": 0,
+      "shift": 9,
+      "verification": {
+        "checked_through": 0,
+        "counterexample": false,
+        "reason": null,
+        "status": "certified_true_shape",
+        "verified": true,
+        "witness_replay": null
+      },
+      "verifier_prefix_terms": 0
+    }
+  ],
+  "schema_version": 1,
+  "shifts": [
+    8,
+    9
+  ],
+  "status": "complete",
+  "timing": {
+    "components_seconds": {
+      "polynomial": 0.006367499998304993,
+      "prefix": null,
+      "root": null,
+      "search": 0.000138082992634736,
+      "shortcut": 3.3750111469998956e-06,
+      "tail": 5.808300920762122e-05,
+      "verification": 0.015129541003261693
+    },
+    "core_seconds": 0.022569332999410108,
+    "core_unavailable": null,
+    "inner_below_10ms": false,
+    "inner_finished_monotonic": 114867.157838458,
+    "inner_seconds": 0.022569332999410108,
+    "inner_started_monotonic": 114867.135269125,
+    "module_started_monotonic": 114867.115006625,
+    "root_children": [],
+    "unobserved_components": {
+      "prefix": "component not reached or not used",
+      "root": "component not reached or not used"
+    }
+  },
+  "usage": {
+    "decisions": 2,
+    "peak_integer_bits": 5979,
+    "peak_polynomial_coefficient_bits": 242,
+    "prefix_terms": 0,
+    "shift_search_comparisons": 9
+  }
+}

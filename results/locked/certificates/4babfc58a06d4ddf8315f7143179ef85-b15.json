@@ -1,0 +1,1 @@
+{"attempt":"4babfc58a06d4ddf8315f7143179ef85","input":{"b":"0xf","d":"0x4","p":["0x1","0x8"],"s":["0x1","0xa"],"t":["0x49","0x1e"]},"proof":"tail_limit","route":"root_reference","schema_version":1,"status":"certified_false_tail_limit","tail":{"exponents":["0x3","0x7","0x2d"],"gap":["0x7","0x3"],"h":["0x7","0x6"],"q":["0x157","0x1b0"],"ratio":["0x49","0x3"],"sign":1}}

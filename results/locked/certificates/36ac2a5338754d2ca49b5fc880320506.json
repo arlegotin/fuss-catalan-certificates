@@ -1,0 +1,228 @@
+{
+  "binding": {
+    "attempt_id": "36ac2a5338754d2ca49b5fc880320506",
+    "case": {
+      "d": 8,
+      "gap": "1/7",
+      "load": "1/10",
+      "s": "3/2"
+    },
+    "code_sha256": "a5f72db7fe2a110426199c04453f8a667cb7af37952a145ffe534ccaed2d704f",
+    "config_sha256": "38415d05b3adfef7642266c51d02d06aeb4409a7ac31a062ef918b1eb8df36c5",
+    "execution_id": "original",
+    "phase": "main",
+    "protocol_sha256": "2e3234d77d0b8b870e03aa6676d682e885752d6bf83f101929def1d6f68c8dbd",
+    "route": "root_reference"
+  },
+  "case": {
+    "d": 8,
+    "gap": "1/7",
+    "load": "1/10",
+    "s": "3/2"
+  },
+  "kind": "probability",
+  "reason": null,
+  "requests": [
+    {
+      "certificate": {
+        "attempt": "36ac2a5338754d2ca49b5fc880320506",
+        "input": {
+          "b": "0x0",
+          "d": "0x8",
+          "p": [
+            "0x1",
+            "0x50"
+          ],
+          "s": [
+            "0x3",
+            "0x2"
+          ],
+          "t": [
+            "0x17",
+            "0xe"
+          ]
+        },
+        "proof": "tail_limit",
+        "route": "root_reference",
+        "schema_version": 1,
+        "status": "certified_false_tail_limit",
+        "tail": {
+          "exponents": [
+            "0x7",
+            "0x1",
+            "0x0"
+          ],
+          "gap": [
+            "0x1",
+            "0x7"
+          ],
+          "h": [
+            "0x4f",
+            "0x46"
+          ],
+          "q": [
+            "0x1177422c652f",
+            "0x4ae69acc1700"
+          ],
+          "ratio": [
+            "0x17",
+            "0x15"
+          ],
+          "sign": 1
+        }
+      },
+      "producer_prefix_terms": 0,
+      "shift": 0,
+      "verification": {
+        "checked_through": 0,
+        "counterexample": false,
+        "reason": null,
+        "status": "certified_false_tail_limit",
+        "verified": true,
+        "witness_replay": null
+      },
+      "verifier_prefix_terms": 0
+    },
+    {
+      "certificate": {
+        "attempt": "36ac2a5338754d2ca49b5fc880320506",
+        "chart": {
+          "origin_multiplicity": "0x0",
+          "roots": [],
+          "samples": [
+            {
+              "point": [
+                "0x1",
+                "0x1"
+              ],
+              "sign": 1
+            }
+          ]
+        },
+        "input": {
+          "b": "0x1",
+          "d": "0x8",
+          "p": [
+            "0x1",
+            "0x50"
+          ],
+          "s": [
+            "0x3",
+            "0x2"
+          ],
+          "t": [
+            "0x17",
+            "0xe"
+          ]
+        },
+        "polynomial": {
+          "coefficients": [
+            "0x14a46329a2302f3a705db",
+            "0x13c63226c60f142ae6d0b6",
+            "0x88951806f190a2dff0f58c",
+            "0x234462790e30ee4546de598",
+            "0x617c9ae341eac1954111010",
+            "0xbef5eb40f9e2ce5ee0dc520",
+            "0x111aab68d689714d25edc240",
+            "0x123ceb402c6f6fc8ad0fc480",
+            "0xe8e31d2f1210f6b243eb800",
+            "0x8a9511c2a30bae08a3a8000",
+            "0x3c96874a9e0f203e1d80000",
+            "0x12e4099fe18f44a9d800000",
+            "0x3f97dbd069907928000000",
+            "0x816d72c6dd44380000000",
+            "0x7842aeb0340800000000"
+          ],
+          "normalization": "positive_primitive",
+          "order": "ascending"
+        },
+        "proof": "root",
+        "route": "root_reference",
+        "schema_version": 1,
+        "status": "certified_true_shape",
+        "tail": {
+          "exponents": [
+            "0x7",
+            "0x1",
+            "0x7"
+          ],
+          "gap": [
+            "0x1",
+            "0x7"
+          ],
+          "h": [
+            "0x4f",
+            "0x46"
+          ],
+          "q": [
+            "0x1177422c652f",
+            "0x4ae69acc1700"
+          ],
+          "ratio": [
+            "0x17",
+            "0x15"
+          ],
+          "sign": -1
+        }
+      },
+      "producer_prefix_terms": 0,
+      "shift": 1,
+      "verification": {
+        "checked_through": 0,
+        "counterexample": false,
+        "reason": null,
+        "status": "certified_true_shape",
+        "verified": true,
+        "witness_replay": null
+      },
+      "verifier_prefix_terms": 0
+    }
+  ],
+  "schema_version": 1,
+  "shifts": [
+    0,
+    1
+  ],
+  "status": "complete",
+  "timing": {
+    "components_seconds": {
+      "polynomial": 0.002022208005655557,
+      "prefix": null,
+      "root": 0.1747034169966355,
+      "search": 5.345800309441984e-05,
+      "shortcut": null,
+      "tail": 4.9291018513031304e-05,
+      "verification": 0.00936287600779906
+    },
+    "core_seconds": 0.05118312498962041,
+    "core_unavailable": null,
+    "inner_below_10ms": false,
+    "inner_finished_monotonic": 115022.992427333,
+    "inner_seconds": 0.18749124999158084,
+    "inner_started_monotonic": 115022.804936083,
+    "module_started_monotonic": 115022.785436333,
+    "root_children": [
+      {
+        "exit_observed_monotonic": 115022.982338625,
+        "launch_monotonic": 115022.807851375,
+        "module_started_monotonic": 115022.825758958,
+        "setup_seconds": 0.13630812500196043,
+        "sympy_import_finished_monotonic": 115022.9441595,
+        "sympy_import_seconds": 0.10620020898932125,
+        "sympy_import_started_monotonic": 115022.837959291,
+        "unavailable": null
+      }
+    ],
+    "unobserved_components": {
+      "prefix": "component not reached or not used",
+      "shortcut": "component not reached or not used"
+    }
+  },
+  "usage": {
+    "decisions": 2,
+    "peak_integer_bits": 3022,
+    "peak_polynomial_coefficient_bits": 93,
+    "prefix_terms": 0,
+    "shift_search_comparisons": 2
+  }
+}

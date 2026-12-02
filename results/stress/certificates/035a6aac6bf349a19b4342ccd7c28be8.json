@@ -1,0 +1,248 @@
+{
+  "binding": {
+    "attempt_id": "035a6aac6bf349a19b4342ccd7c28be8",
+    "case": {
+      "d": 8,
+      "gap": "13/2",
+      "load": "99/100",
+      "s": "25/1"
+    },
+    "code_sha256": "a5f72db7fe2a110426199c04453f8a667cb7af37952a145ffe534ccaed2d704f",
+    "config_sha256": "38415d05b3adfef7642266c51d02d06aeb4409a7ac31a062ef918b1eb8df36c5",
+    "execution_id": "original",
+    "phase": "stress",
+    "protocol_sha256": "2e3234d77d0b8b870e03aa6676d682e885752d6bf83f101929def1d6f68c8dbd",
+    "route": "root_reference"
+  },
+  "case": {
+    "d": 8,
+    "gap": "13/2",
+    "load": "99/100",
+    "s": "25/1"
+  },
+  "kind": "probability",
+  "reason": null,
+  "requests": [
+    {
+      "certificate": {
+        "attempt": "035a6aac6bf349a19b4342ccd7c28be8",
+        "input": {
+          "b": "0x1056",
+          "d": "0x8",
+          "p": [
+            "0x63",
+            "0x320"
+          ],
+          "s": [
+            "0x19",
+            "0x1"
+          ],
+          "t": [
+            "0x3f",
+            "0x2"
+          ]
+        },
+        "proof": "tail_limit",
+        "route": "root_reference",
+        "schema_version": 1,
+        "status": "certified_false_tail_limit",
+        "tail": {
+          "exponents": [
+            "0x2",
+            "0xd",
+            "0x20ac"
+          ],
+          "gap": [
+            "0xd",
+            "0x2"
+          ],
+          "h": [
+            "0x2bd",
+            "0x2bc"
+          ],
+          "q": [
+            "0x1be6afb56f3a1134dff",
+            "0x1be718ccfd263370000"
+          ],
+          "ratio": [
+            "0x3f",
+            "0x32"
+          ],
+          "sign": 1
+        }
+      },
+      "producer_prefix_terms": 0,
+      "shift": 4182,
+      "verification": {
+        "checked_through": 0,
+        "counterexample": false,
+        "reason": null,
+        "status": "certified_false_tail_limit",
+        "verified": true,
+        "witness_replay": null
+      },
+      "verifier_prefix_terms": 0
+    },
+    {
+      "certificate": {
+        "attempt": "035a6aac6bf349a19b4342ccd7c28be8",
+        "chart": {
+          "origin_multiplicity": "0x0",
+          "roots": [
+            {
+              "kind": "open",
+              "lower": [
+                "0x4",
+                "0x5"
+              ],
+              "multiplicity": "0x1",
+              "upper": [
+                "0x1",
+                "0x1"
+              ]
+            }
+          ],
+          "samples": [
+            {
+              "point": [
+                "0x2",
+                "0x5"
+              ],
+              "sign": -1
+            },
+            {
+              "point": [
+                "0x2",
+                "0x1"
+              ],
+              "sign": 1
+            }
+          ]
+        },
+        "input": {
+          "b": "0x1057",
+          "d": "0x8",
+          "p": [
+            "0x63",
+            "0x320"
+          ],
+          "s": [
+            "0x19",
+            "0x1"
+          ],
+          "t": [
+            "0x3f",
+            "0x2"
+          ]
+        },
+        "polynomial": {
+          "coefficients": [
+            "-0x273994844f5b45579b249207fd6bd611efa9fa00",
+            "-0xd58afcef2e9a02fe4e42e338275ce03efbdba30",
+            "0x20d81c2a8c0fff0c9ac439ff7c65841dd1a3dc14",
+            "0x202b35481d86bea3aaf396b5a0288415ca58219c",
+            "0xcd6e46b6cba60a8d9437b6de411abd5aad10d0f",
+            "0x2ad58bf233cde3c1993c390d6152dbf2f656e26",
+            "0x4a16b0700baf30d6a672324dc24645786bca7c",
+            "0x354b94cf3320528b15166c1594d64e03298be",
+            "0x16545de0cd77cfe5787e91e6a829c368eb1",
+            "0x41110e811fa6a94e9df6791e17fdfd00",
+            "0x69b600b3be712be43487c19031c00",
+            "0x6731e254ecdc66396256650000",
+            "0x3c7c9f79b57f18943360000",
+            "0x13b467b0528a97000000",
+            "0x2c07506954000000"
+          ],
+          "normalization": "positive_primitive",
+          "order": "ascending"
+        },
+        "proof": "root",
+        "route": "root_reference",
+        "schema_version": 1,
+        "status": "certified_true_shape",
+        "tail": {
+          "exponents": [
+            "0x2",
+            "0xd",
+            "0x20ae"
+          ],
+          "gap": [
+            "0xd",
+            "0x2"
+          ],
+          "h": [
+            "0x2bd",
+            "0x2bc"
+          ],
+          "q": [
+            "0x1be6afb56f3a1134dff",
+            "0x1be718ccfd263370000"
+          ],
+          "ratio": [
+            "0x3f",
+            "0x32"
+          ],
+          "sign": -1
+        }
+      },
+      "producer_prefix_terms": 0,
+      "shift": 4183,
+      "verification": {
+        "checked_through": 0,
+        "counterexample": false,
+        "reason": null,
+        "status": "certified_true_shape",
+        "verified": true,
+        "witness_replay": null
+      },
+      "verifier_prefix_terms": 0
+    }
+  ],
+  "schema_version": 1,
+  "shifts": [
+    4182,
+    4183
+  ],
+  "status": "complete",
+  "timing": {
+    "components_seconds": {
+      "polynomial": 0.0021470829960890114,
+      "prefix": null,
+      "root": 0.21225816699734423,
+      "search": 0.5350026670057559,
+      "shortcut": null,
+      "tail": 0.05974233298911713,
+      "verification": 0.07367766599054448
+    },
+    "core_seconds": 0.7129782919801073,
+    "core_unavailable": null,
+    "inner_below_10ms": false,
+    "inner_finished_monotonic": 115240.233691458,
+    "inner_seconds": 0.8840635419910541,
+    "inner_started_monotonic": 115239.349627916,
+    "module_started_monotonic": 115239.317303708,
+    "root_children": [
+      {
+        "exit_observed_monotonic": 115240.189291791,
+        "launch_monotonic": 115239.977264458,
+        "module_started_monotonic": 115240.010187416,
+        "setup_seconds": 0.17108525001094677,
+        "sympy_import_finished_monotonic": 115240.148349708,
+        "sympy_import_seconds": 0.1250327500019921,
+        "sympy_import_started_monotonic": 115240.023316958,
+        "unavailable": null
+      }
+    ],
+    "unobserved_components": {
+      "prefix": "component not reached or not used",
+      "shortcut": "component not reached or not used"
+    }
+  },
+  "usage": {
+    "decisions": 2,
+    "peak_integer_bits": 1192928,
+    "peak_polynomial_coefficient_bits": 158,
+    "prefix_terms": 0,
+    "shift_search_comparisons": 27
+  }
+}
