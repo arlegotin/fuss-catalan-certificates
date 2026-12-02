@@ -1,5 +1,9 @@
 """SymPy arithmetic in the tuple worker's process group."""
 
+from time import monotonic
+
+_MODULE_STARTED = monotonic()
+
 from fractions import Fraction
 import json
 import sys
@@ -12,9 +16,11 @@ def _fraction(value, budget):
     return _observe(Fraction(int(value.p), int(value.q)), budget)
 
 
-def _isolate(coeffs, budget):
+def _isolate(coeffs, budget, timing):
     budget.check_time()
+    timing["sympy_import_started_monotonic"] = monotonic()
     from sympy import Poly, QQ, Rational, Symbol, ZZ
+    timing["sympy_import_finished_monotonic"] = monotonic()
 
     budget.check_time()
     origin = next(i for i, value in enumerate(coeffs) if value)
@@ -68,8 +74,9 @@ def main():
     request = json.load(sys.stdin)
     coeffs = tuple(Fraction(int(n, 16), int(d, 16)) for n, d in request.pop("coefficients"))
     budget = Budget(**request)
+    timing = {"module_started_monotonic": _MODULE_STARTED}
     try:
-        chart = _isolate(coeffs, budget)
+        chart = _isolate(coeffs, budget, timing)
         result = {"status": "complete", "chart": chart.to_record()}
     except ResourceLimit as exc:
         result = {"status": exc.status, "reason": exc.reason}
@@ -78,6 +85,7 @@ def main():
     except MemoryError:
         result = {"status": "unresolved_memory", "reason": "root worker exhausted memory"}
     result["peak_integer_bits"] = budget.peak_integer_bits
+    result["timing"] = timing
     json.dump(result, sys.stdout, allow_nan=False)
 
 

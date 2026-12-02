@@ -3,7 +3,10 @@ import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
+from time import monotonic
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from fuss_cert.ledger import append_event, read_events
 import fuss_cert.run as runner
@@ -181,3 +184,92 @@ class RunnerTests(unittest.TestCase):
         output = self.root / "report.md"
         report(self.ledger.parent, output)
         self.assertIn(str(path), output.read_text())
+
+    def test_invalidation_rejects_a_conflicting_member_before_writing_any_member(self):
+        for attempt_id in ("first", "second"):
+            append_event(self.ledger, event="tuple_start", attempt_id=attempt_id, phase="main")
+            append_event(self.ledger, event="tuple_outcome", attempt_id=attempt_id, status="complete")
+        runner.invalidate_attempts(self.ledger, ["second"], reason="previous defect",
+                                   replacement_code_sha256="earlier")
+        before = self.ledger.read_bytes()
+        with self.assertRaisesRegex(ValueError, "different replacement code"):
+            runner.invalidate_attempts(self.ledger, ["first", "second"], reason="shared defect",
+                                       replacement_code_sha256="new")
+        self.assertEqual(self.ledger.read_bytes(), before)
+
+    def test_grouped_invalidation_retry_uses_the_legacy_cycle_and_one_event(self):
+        for attempt_id in ("first", "second", "third"):
+            append_event(self.ledger, event="tuple_start", attempt_id=attempt_id, phase="main")
+            append_event(self.ledger, event="tuple_outcome", attempt_id=attempt_id, status="complete")
+        append_event(self.ledger, event="tuple_invalidation", attempt_id="first", repair_id="original-cycle",
+                     phase="main", reason="shared defect", replacement_code_sha256="replacement")
+        for _ in range(2):
+            runner.invalidate_attempts(self.ledger, ["first", "second", "third"], reason="shared defect",
+                                       replacement_code_sha256="replacement")
+        self.assertEqual([attempt.invalidation["repair_id"] for attempt in runner.read_attempts(self.ledger)],
+                         ["original-cycle"] * 3)
+        invalidations = [entry for entry in read_events(self.ledger) if entry["event"] == "tuple_invalidation"]
+        self.assertEqual(len(invalidations), 2)
+
+    def test_worker_and_parent_reject_a_verified_candidate_with_failing_tail(self):
+        from fuss_cert import _tuple_worker
+        from fuss_cert.certify import _record
+        from fuss_cert.runner import _validate_response
+        from fuss_cert.verify import Verification
+
+        binding = {"route": DESCARTES, "attempt_id": "wrong-bracket"}
+        request = {"case": self.case.to_record(), "binding": binding,
+                   "deadline": monotonic() + 3, "arithmetic_limits": {}}
+        status = "certified_false_tail_limit"
+
+        def fake_decision(d, s, t, p, shift, route, budget, *, attempt, timings):
+            return dict(_record((d, s, t, p, shift), route, attempt), status=status,
+                        proof="tail_limit", tail={"sign": 1})
+
+        with (patch.object(_tuple_worker, "find_tail_shift", return_value=SimpleNamespace(lo=0, hi=1)),
+              patch.object(_tuple_worker, "decide", side_effect=fake_decision),
+              patch.object(_tuple_worker, "verify_certificate", return_value=Verification(status))):
+            result = _tuple_worker.execute(request, self.root / "checkpoint.json")
+        with self.subTest("worker"):
+            self.assertEqual(result["status"], "invalid")
+            self.assertIn("candidate", result["reason"])
+        with self.subTest("parent"):
+            result["status"] = "complete"
+            with self.assertRaisesRegex(ValueError, "candidate"):
+                _validate_response(result, self.case, binding, reserved_terms=0)
+
+    def test_root_child_setup_is_subtracted_only_from_the_core_metric(self):
+        from fuss_cert import _tuple_worker, polynomial
+        from fuss_cert.certify import _record
+        from fuss_cert.verify import Verification
+
+        child = (
+            "from time import monotonic, sleep; module = monotonic(); import json, sys; json.load(sys.stdin); "
+            "before = monotonic(); sleep(.03); after = monotonic(); "
+            "print(json.dumps(dict(status='complete', peak_integer_bits=1, "
+            "timing=dict(module_started_monotonic=module, sympy_import_started_monotonic=before, "
+            "sympy_import_finished_monotonic=after), "
+            "chart=dict(origin_multiplicity='0x0', roots=[], samples=[dict(point=['0x1','0x1'],sign=1)]))))"
+        )
+        request = {"case": self.case.to_record(), "binding": {"route": ROOT, "attempt_id": "timed-root"},
+                   "deadline": monotonic() + 3, "arithmetic_limits": {}}
+
+        def fake_decision(d, s, t, p, shift, route, budget, *, attempt, timings):
+            record = _record((d, s, t, p, shift), route, attempt)
+            if shift == 1:
+                self.assertTrue(polynomial.root_chart((1,), budget).one_trough)
+                return dict(record, status="certified_true_shape", tail={"sign": -1})
+            return dict(record, status="certified_false_tail_limit", tail={"sign": 1})
+
+        with (patch.object(_tuple_worker, "find_tail_shift", return_value=SimpleNamespace(lo=0, hi=1)),
+              patch.object(_tuple_worker, "decide", side_effect=fake_decision),
+              patch.object(_tuple_worker, "verify_certificate",
+                           side_effect=lambda record, *args, **kwargs: Verification(record["status"])),
+              patch.object(polynomial, "_ROOT_COMMAND", (sys.executable, "-c", child))):
+            result = _tuple_worker.execute(request, self.root / "checkpoint.json")
+        timing = result["timing"]
+        root_measurement, = timing["root_children"]
+        self.assertGreaterEqual(root_measurement["sympy_import_seconds"], 0.02)
+        self.assertGreaterEqual(root_measurement["setup_seconds"], root_measurement["sympy_import_seconds"])
+        self.assertAlmostEqual(timing["inner_seconds"] - timing["core_seconds"],
+                               root_measurement["setup_seconds"])

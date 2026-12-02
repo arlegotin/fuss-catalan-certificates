@@ -234,6 +234,10 @@ def root_chart(coeffs, budget: Budget) -> RootChart:
         raise ResourceLimit("unresolved_time", "root isolation deadline reached before launch")
 
     # Inherit the tuple worker's process group so its supervisor can stop both together.
+    launched = monotonic()
+    timing = {"launch_monotonic": launched, "setup_seconds": None,
+              "unavailable": "the root child did not return a complete startup measurement"}
+    budget.root_child_timings.append(timing)
     with subprocess.Popen(_ROOT_COMMAND, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           text=True) as process:
         try:
@@ -244,12 +248,22 @@ def root_chart(coeffs, budget: Budget) -> RootChart:
             if process.poll() is None:
                 process.kill()
                 process.wait()
+    received = monotonic()
+    timing["exit_observed_monotonic"] = received
     if monotonic() >= deadline:
         raise ResourceLimit("unresolved_time", "root isolation deadline reached")
     if process.returncode:
         raise ArithmeticError(f"root worker exited with status {process.returncode}")
 
     result = json.loads(response)
+    observed = result.get("timing", {})
+    stamps = [observed.get(key) for key in ("module_started_monotonic", "sympy_import_started_monotonic",
+                                            "sympy_import_finished_monotonic")]
+    if all(type(stamp) in (float, int) for stamp in stamps):
+        module, import_start, import_end = stamps
+        if launched <= module <= import_start <= import_end <= received:
+            timing.update(observed, setup_seconds=import_end - launched,
+                          sympy_import_seconds=import_end - import_start, unavailable=None)
     observed_bits = result["peak_integer_bits"]
     budget.guard_bits(observed_bits, operation="root isolation")
     budget.peak_integer_bits = max(budget.peak_integer_bits, observed_bits)

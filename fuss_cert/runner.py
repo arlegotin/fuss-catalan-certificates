@@ -14,7 +14,7 @@ from time import monotonic
 from uuid import uuid4
 
 from .artifacts import write_json, write_text
-from .case import Case
+from .case import Case, order_bracket_error
 from .certify import INCOMPLETE_STATUSES, PROVED_STATUSES, ROUTES, _record, canonical_json
 from .ledger import append_event, read_events, reconcile_reservations
 from .shape import shape_input
@@ -140,14 +140,22 @@ class Attempt:
 
 def _attempts(events: list[dict]) -> list[Attempt]:
     starts, outcomes, invalidations = {}, {}, {}
+    groups = {"tuple_start": starts, "tuple_outcome": outcomes, "tuple_invalidation": invalidations}
     for event in events:
         name = event["event"]
-        if name in ("tuple_start", "tuple_outcome", "tuple_invalidation"):
-            group = {"tuple_start": starts, "tuple_outcome": outcomes, "tuple_invalidation": invalidations}[name]
-            key = event["attempt_id"]
+        if name not in groups:
+            continue
+        group = groups[name]
+        if name == "tuple_invalidation" and "affected" in event:
+            common = {key: value for key, value in event.items() if key != "affected"}
+            entries = [dict(common, **item) for item in event["affected"]]
+        else:
+            entries = [event]
+        for entry in entries:
+            key = entry["attempt_id"]
             if key in group:
                 raise ValueError(f"duplicate {name} for tuple attempt {key}")
-            group[key] = event
+            group[key] = entry
     return [Attempt(record, outcomes[key], invalidations.get(key))
             for key, record in starts.items() if key in outcomes]
 
@@ -176,17 +184,22 @@ def invalidate_attempts(ledger: Path, attempt_ids, *, reason: str, replacement_c
         affected = [attempts[identifier] for identifier in dict.fromkeys(attempt_ids)]
         if not reason or not replacement_code_sha256:
             raise ValueError("invalidation requires a reason and replacement code digest")
-        repair_id = uuid4().hex
+        existing_cycles = set()
+        pending = []
         for attempt in affected:
             if attempt.invalidation is not None:
                 if attempt.invalidation["replacement_code_sha256"] != replacement_code_sha256:
                     raise ValueError("attempt already invalidated for a different replacement code")
+                existing_cycles.add(attempt.invalidation["repair_id"])
                 continue
-            append_event(ledger, event="tuple_invalidation", attempt_id=attempt.attempt_id,
-                         phase=attempt.reservation["phase"], status="invalidated", reason=reason,
-                         repair_id=repair_id,
-                         previous_code_sha256=attempt.reservation.get("code_sha256"),
-                         replacement_code_sha256=replacement_code_sha256)
+            pending.append({"attempt_id": attempt.attempt_id, "phase": attempt.reservation["phase"],
+                            "previous_code_sha256": attempt.reservation.get("code_sha256")})
+        if pending:
+            if len(existing_cycles) > 1:
+                raise ValueError("invalidation intersects multiple existing repair cycles")
+            repair_id = next(iter(existing_cycles)) if existing_cycles else uuid4().hex
+            append_event(ledger, event="tuple_invalidation", affected=pending, status="invalidated",
+                         reason=reason, repair_id=repair_id, replacement_code_sha256=replacement_code_sha256)
 
 
 def _history(attempts, key, identity):
@@ -326,6 +339,9 @@ def _validate_response(response, case, binding, reserved_terms):
             check["verified"] and check["status"] == "certified_false_finite" and cert["tail"]["sign"] <= 0
         ):
             raise ValueError("worker counterexample flag differs from the verified tail and finite reversal")
+    if case.kind == "probability" and response["status"] == "complete":
+        if reason := order_bracket_error(requests):
+            raise ValueError(reason)
 
 
 def _publish_response(response, final, payload, outcome, max_new_bytes):
@@ -537,6 +553,7 @@ def run_tuple(case: Case, route: str, limits: TupleLimits, ledger: Path) -> Atte
             }.items() if value is None},
             rss_units={"reported": "bytes", "ru_maxrss_native": "bytes" if sys.platform == "darwin" else "KiB",
                        "sample_scope": "worker process group", "sample_interval_seconds": POLL_SECONDS,
+                       "ru_maxrss_scope": "primary worker as reported by wait4",
                        "overshoot": "group peaks and brief excess between polls can escape sampling",
                        "opaque_root_algebra": "internal integer sizes are not visible to bit guards"},
             **diagnostics, **identity,

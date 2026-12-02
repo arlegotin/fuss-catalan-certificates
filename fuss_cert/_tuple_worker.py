@@ -11,7 +11,7 @@ from pathlib import Path
 import sys
 
 from .artifacts import write_json
-from .case import Case
+from .case import Case, order_bracket_error
 from .certify import ROUTES, _measure, decide
 from .law import Budget, ResourceLimit, find_tail_shift
 from .polynomial import _add, _mul
@@ -95,9 +95,8 @@ def execute(request: dict, checkpoint_path: Path) -> dict:
             })
             if not verification["verified"] and (status == "complete" or verification["status"] == "invalid"):
                 status, reason = verification["status"], verification["reason"]
-        if case.kind == "probability" and result["requests"][0]["verification"]["verified"]:
-            if result["requests"][0]["verification"]["status"] != "certified_false_tail_limit":
-                status, reason = "invalid", "verified adjacent shift contradicts the exact search bracket"
+        if case.kind == "probability" and (bracket_error := order_bracket_error(result["requests"])):
+            status, reason = "invalid", bracket_error
     except ResourceLimit as exc:
         if status != "invalid":
             status, reason = exc.status, exc.reason
@@ -110,10 +109,15 @@ def execute(request: dict, checkpoint_path: Path) -> dict:
              "shift_search_comparisons": budget.shift_search_comparisons,
              "peak_integer_bits": budget.peak_integer_bits,
              "peak_polynomial_coefficient_bits": budget.peak_polynomial_coefficient_bits}
+    inner = finished - started
+    child_setups = [item["setup_seconds"] for item in budget.root_child_timings]
+    core = None if None in child_setups else max(0, inner - sum(child_setups))
     measurements = {
         "module_started_monotonic": _MODULE_STARTED,
         "inner_started_monotonic": started, "inner_finished_monotonic": finished,
-        "inner_seconds": finished - started, "inner_below_10ms": finished - started < 0.01,
+        "inner_seconds": inner, "inner_below_10ms": inner < 0.01,
+        "core_seconds": core, "root_children": budget.root_child_timings,
+        "core_unavailable": "root child startup was not fully observed" if core is None else None,
         "components_seconds": {name: timings.get(name) for name in COMPONENTS},
         "unobserved_components": {name: "component not reached or not used"
                                   for name in COMPONENTS if name not in timings},

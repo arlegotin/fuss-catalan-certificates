@@ -157,7 +157,6 @@ def supervise(command: list[str], *, stderr: Path, disk_root: Path, limits: Limi
                 if pid:
                     process.returncode = os.waitstatus_to_exitcode(wait_status)
                     child_peak = usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
-                    peak_rss = max(peak_rss or 0, child_peak)
                 elif limits.rss_bytes is not None:
                     peak_rss = max(peak_rss or 0, _group_rss(process.pid))
                 if baseline is not None:
@@ -165,7 +164,7 @@ def supervise(command: list[str], *, stderr: Path, disk_root: Path, limits: Limi
 
                 if monotonic() >= limits.deadline:
                     status, reason = "timeout", "worker deadline reached"
-                elif limits.rss_bytes is not None and peak_rss > limits.rss_bytes:
+                elif limits.rss_bytes is not None and max(peak_rss or 0, child_peak or 0) > limits.rss_bytes:
                     status, reason = "rss_limit", "worker RSS exceeds limit"
                 elif limits.max_new_bytes is not None and peak_disk > limits.max_new_bytes:
                     status, reason = "disk_limit", "project disk growth exceeds limit"
@@ -185,6 +184,5 @@ def supervise(command: list[str], *, stderr: Path, disk_root: Path, limits: Limi
                 _, wait_status, usage = os.wait4(process.pid, 0)
                 process.returncode = os.waitstatus_to_exitcode(wait_status)
                 child_peak = usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
-                peak_rss = max(peak_rss or 0, child_peak)
 
     return Outcome(status, monotonic() - start, process.returncode, peak_rss, child_peak, peak_disk, reason)

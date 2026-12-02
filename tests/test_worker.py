@@ -3,6 +3,7 @@ import sys
 import tempfile
 from time import monotonic
 import unittest
+from unittest.mock import patch
 
 from fuss_cert.worker import Limits, supervise
 
@@ -20,7 +21,22 @@ class WorkerTests(unittest.TestCase):
             self.assertGreaterEqual(outcome.elapsed_seconds, 0.5)
             self.assertLess(outcome.elapsed_seconds, 3)
             self.assertEqual(stderr.read_text(), "started\n")
-            self.assertGreater(outcome.peak_rss_bytes, 0)
+            self.assertIsNone(outcome.peak_rss_bytes)
+            self.assertGreater(outcome.child_max_rss_bytes, 0)
+
+    def test_group_rss_sample_and_child_high_water_are_separate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # A brief child peak can be invisible to the group sampler.
+            with patch("fuss_cert.worker._group_rss", return_value=4096):
+                outcome = supervise(
+                    [sys.executable, "-c", "import time; data = bytearray(16 * 2**20); time.sleep(0.15)"],
+                    stderr=root / "worker.stderr", disk_root=root,
+                    limits=Limits(deadline=monotonic() + 3, rss_bytes=8 * 2**20),
+                )
+            self.assertEqual(outcome.status, "rss_limit")
+            self.assertEqual(outcome.peak_rss_bytes, 4096)
+            self.assertGreater(outcome.child_max_rss_bytes, 8 * 2**20)
 
     def test_worker_declines_launch_when_disk_reserve_cannot_be_met(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -10,6 +10,23 @@ def _ratio(value: Fraction) -> str:
     return f"{value.numerator}/{value.denominator}"
 
 
+def order_bracket_error(requests: list[dict]) -> str | None:
+    """Check that the independently verified decisions have the declared shift roles."""
+    for index, request in enumerate(requests):
+        verifier = request["verification"]
+        if not verifier["verified"]:
+            continue
+        sign = request["certificate"]["tail"]["sign"]
+        if index == 0:
+            if verifier["status"] != "certified_false_tail_limit" or sign != 1:
+                return "verified adjacent shift contradicts the exact search bracket"
+        elif verifier["status"] not in (
+            "certified_true_shape", "certified_true_prefix", "certified_false_finite",
+        ) or sign not in (-1, 0):
+            return "verified candidate shift fails the limiting tail precheck"
+    return None
+
+
 @dataclass(frozen=True)
 class Case:
     d: int

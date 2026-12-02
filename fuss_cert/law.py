@@ -31,6 +31,7 @@ class Budget:
     prefix_terms: int = field(default=0, init=False)
     peak_integer_bits: int = field(default=0, init=False)
     peak_polynomial_coefficient_bits: int = field(default=0, init=False)
+    root_child_timings: list[dict] = field(default_factory=list, init=False)
 
     def __post_init__(self):
         if type(self.deadline) not in (int, float) or not isfinite(self.deadline):
