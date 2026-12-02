@@ -11,6 +11,7 @@ import signal
 import subprocess
 import sys
 from time import monotonic, sleep
+from typing import Callable
 
 
 GIB = 2**30
@@ -113,7 +114,8 @@ def _stop_group(group: int) -> None:
 
 
 def supervise(command: list[str], *, stderr: Path, disk_root: Path, limits: Limits,
-              stdout: Path | None = None, pass_fds: tuple[int, ...] = ()) -> Outcome:
+              stdout: Path | None = None, pass_fds: tuple[int, ...] = (),
+              checkpoint: Callable[[float], None] | None = None) -> Outcome:
     """Sample group RSS and disk every 100 ms and reap the primary worker."""
     start = monotonic()
     if start >= limits.deadline:
@@ -148,6 +150,7 @@ def supervise(command: list[str], *, stderr: Path, disk_root: Path, limits: Limi
         child_peak = None
         status = "complete"
         reason = None
+        checkpoint_due = start + 1
         try:
             while True:
                 pid, wait_status, usage = os.wait4(process.pid, os.WNOHANG)
@@ -170,6 +173,9 @@ def supervise(command: list[str], *, stderr: Path, disk_root: Path, limits: Limi
                     status, reason = "failed", f"worker exited with status {process.returncode}"
                 if pid or reason:
                     break
+                if checkpoint is not None and (now := monotonic()) >= checkpoint_due:
+                    checkpoint(now - start)
+                    checkpoint_due = now + 1
                 sleep(min(POLL_SECONDS, max(0, limits.deadline - monotonic())))
         except OSError as error:
             status, reason = "monitor_error", str(error)

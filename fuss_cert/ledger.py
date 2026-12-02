@@ -60,6 +60,8 @@ def reconcile_reservations(path: Path) -> list[dict]:
     """Charge unfinished attempts once while the caller holds the shared worker lock."""
     events = read_events(path)
     closed = {(entry.get("attempt_id"), entry["event"]) for entry in events}
+    cumulative = {name: sum(entry[name] for entry in events)
+                  for name in ("elapsed_seconds", "decisions", "prefix_terms")}
     for entry in tuple(events):
         if "reservation_outcome_event" not in entry:
             continue
@@ -67,14 +69,19 @@ def reconcile_reservations(path: Path) -> list[dict]:
         attempt = entry["attempt_id"]
         if (attempt, outcome) in closed:
             continue
-        context = {key: entry[key] for key in ("stage", "phase", "gate", "stdout", "stderr")
+        context = {key: entry[key] for key in ("stage", "phase", "charge_phase", "gate", "stdout", "stderr",
+                                                    "checkpoint", "raw_response", "pending_certificate",
+                                                    "config_sha256", "protocol_sha256", "code_sha256")
                    if key in entry}
+        charges = {"elapsed_seconds": entry["reserved_seconds"], "decisions": entry["reserved_decisions"],
+                   "prefix_terms": entry["reserved_prefix_terms"]}
+        for name, value in charges.items():
+            cumulative[name] += value
         events.append(append_event(
             path, event=outcome, attempt_id=attempt, status="interrupted",
             reason="worker supervisor interrupted before recording an outcome",
-            elapsed_seconds=entry["reserved_seconds"], decisions=entry["reserved_decisions"],
-            prefix_terms=entry["reserved_prefix_terms"], accounting="conservative reservation",
-            **context,
+            accounting="conservative reservation", cumulative=cumulative.copy(),
+            **context, **charges,
         ))
         closed.add((attempt, outcome))
     return events

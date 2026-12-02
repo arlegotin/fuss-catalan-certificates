@@ -60,9 +60,10 @@ def report(results: Path, out: Path) -> None:
     experimental_seconds = sum(entry["elapsed_seconds"] for entry in events) - reporting_seconds
     latest_evidence = set(gates.values()) | set(stages.values())
     evidence = list(dict.fromkeys(
-        path for index, entry in enumerate(events)
+        item["path"] if isinstance(item, dict) else item
+        for index, entry in enumerate(events)
         if entry["event"] not in ("gate", "stage_outcome") or index in latest_evidence
-        for path in entry.get("evidence", [])
+        for item in entry.get("evidence", [])
     ))
     lines = ["# Fuss–Catalan certificate study", ""]
     if last_gate is None:

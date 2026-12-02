@@ -15,20 +15,16 @@ import time
 from uuid import uuid4
 
 from .artifacts import require_distinct_paths, write_json
+from .case import Case
 from .controls import SMOKE_DECISION_LIMIT, SMOKE_PREFIX_LIMIT
 from .ledger import append_event, reconcile_reservations
+from .runner import (
+    CONSTRUCTIVE_SECONDS, CORRECTNESS_SECONDS, EXPERIMENT_SECONDS, MAX_NEW_DISK_BYTES,
+    MAX_SOLVER_DECISIONS, MAX_TOTAL_PREFIX_TERMS, MIN_FREE_DISK_BYTES, REPORTING_SECONDS,
+    STOP_NEW_JOBS_SECONDS, Attempt, TupleLimits, invalidate_attempts, measured_code_sha256,
+    read_attempts, run_tuple,
+)
 from .worker import GIB, POLL_SECONDS, Limits, Outcome, project_bytes, supervise
-
-
-EXPERIMENT_SECONDS = 14_400
-STOP_NEW_JOBS_SECONDS = 12_000
-REPORTING_SECONDS = 3_600
-CONSTRUCTIVE_SECONDS = 900
-CORRECTNESS_SECONDS = 1_200
-MAX_SOLVER_DECISIONS = 1_200
-MAX_TOTAL_PREFIX_TERMS = 200_000
-MAX_NEW_DISK_BYTES = 2 * GIB
-MIN_FREE_DISK_BYTES = 4 * GIB
 
 
 def _sysctl(name: str, *, integer: bool = False):
