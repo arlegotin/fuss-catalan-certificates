@@ -421,3 +421,57 @@ class FinalReportTests(unittest.TestCase):
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("administrative reporting grace is exhausted", completed.stderr)
             self.assertFalse(second.exists())
+
+    def test_preflight_statement_requires_recorded_full_suite_before_freeze(self):
+        from unittest.mock import patch
+        from fuss_cert.report import report
+
+        full = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"]
+        protocol = {"tier": "full", "git": {"commit": "test"}, "measured_code_sha256": "test",
+                    "environment": {"file": {"path": "results/environment.json"}}}
+        for preflight in (False, True):
+            with self.subTest(preflight=preflight), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                results = root / "results"
+                ledger = results / "ledger.jsonl"
+                append_event(ledger, event="gate", gate=2, status="passed")
+                append_event(ledger, event="manual_command", argv=full, status="failed", exit_code=1)
+                append_event(ledger, event="manual_command", argv=[*full, "-p", "test_report.py"],
+                             status="complete", exit_code=0)
+                if preflight:
+                    append_event(ledger, event="manual_command", argv=full, status="complete", exit_code=0,
+                                 utc="2026-12-01T10:00:00+00:00")
+                append_event(ledger, event="gate", gate=4, status="passed",
+                             protocol={"path": "protocol.lock.json"})
+                append_event(ledger, event="manual_command", argv=full, status="complete", exit_code=0,
+                             utc="2026-12-02T10:00:00+00:00")
+                output = root / "REPORT.md"
+                with patch("fuss_cert.report.study_inputs", return_value=(protocol, None, None, {}, {})):
+                    report(results, output)
+                content = output.read_text()
+                self.assertNotIn("passed 89 tests", content)
+                self.assertNotIn("2026-12-02T10:00:00", content)
+                if preflight:
+                    self.assertIn("successful full unit-test discovery before freeze", content)
+                    self.assertIn("2026-12-01T10:00:00", content)
+                else:
+                    self.assertNotIn("successful full unit-test discovery before freeze", content)
+
+    def test_reporting_charge_includes_previous_reports_before_current_outcome(self):
+        from fuss_cert.report import report
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            results = root / "results"
+            ledger = results / "ledger.jsonl"
+            append_event(ledger, event="stage_outcome", stage="report", phase="reporting",
+                         status="complete", elapsed_seconds=2.25)
+            append_event(ledger, event="stage_outcome", stage="verify-all", phase="reporting",
+                         status="complete", elapsed_seconds=1.5)
+            append_event(ledger, event="stage_start", stage="report", phase="reporting",
+                         status="running", attempt_id="current")
+            output = root / "REPORT.md"
+            report(results, output)
+            content = output.read_text()
+            self.assertIn("| Reporting seconds charged | 3.750 |", content)
+            self.assertIn("before the current report render and its outcome", content)

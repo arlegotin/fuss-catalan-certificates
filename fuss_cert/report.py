@@ -65,7 +65,7 @@ def report(results: Path, out: Path, *, protocol_path: Path | None = None, admin
             active_stops.append(gate_index)
     blocker = events[max(active_stops)] if active_stops else {}
     reporting = [entry for entry in events if entry.get("phase") == "reporting" or entry.get("gate") == 7]
-    reporting_seconds = sum(entry["elapsed_seconds"] for entry in reporting if entry.get("stage") != "report")
+    reporting_seconds = sum(entry["elapsed_seconds"] for entry in reporting)
     experimental_seconds = sum(entry["elapsed_seconds"] for entry in events
                                if entry.get("phase") != "reporting" and entry.get("gate") != 7)
     latest_evidence = set(gates.values()) | set(stages.values())
@@ -125,6 +125,7 @@ def report(results: Path, out: Path, *, protocol_path: Path | None = None, admin
 
     lines.extend([
         "", "## Charges", "",
+        "These totals reflect the ledger before the current report render and its outcome.", "",
         "| Measure | Total |",
         "| --- | ---: |",
         f"| Experimental seconds charged | {experimental_seconds:.3f} |",
@@ -435,6 +436,20 @@ def _calibration_lines(calibration):
     return lines
 
 
+def _recorded_preflight(events):
+    freeze = next((index for index, event in enumerate(events)
+                   if event["event"] == "gate" and event["gate"] == 4 and event["status"] in SUCCESSFUL_GATE_STATES),
+                  None)
+    if freeze is None:
+        return None
+    for event in reversed(events[:freeze]):
+        if event["event"] == "manual_command" and event.get("status") == "complete" and event.get("exit_code") == 0:
+            arguments = [arg for arg in event.get("argv", [])[1:] if arg not in {"-v", "--verbose", "-q", "--quiet"}]
+            if arguments == ["-m", "unittest", "discover", "-s", "tests"]:
+                return event
+    return None
+
+
 def _research_sections(reader, protocol, calibration, summary, replay, claims, files, out, tables, emitted_tables):
     lines = ["", "## Claim verdicts", "", "| Claim | Verdict | Basis |", "| --- | --- | --- |"]
     lines.extend(f"| {row['claim']} | {row['status']} | {row['basis']} |" for row in claims)
@@ -455,9 +470,8 @@ def _research_sections(reader, protocol, calibration, summary, replay, claims, f
                       f"[Proof]({os.path.relpath('derivation.md', out.parent)}) · "
                       f"[Prior-art scope]({os.path.relpath('docs/blueprint.md', out.parent)}"
                       "#24-closest-prior-art-and-contribution-boundary)"])
-    if protocol and reader.gates.get(2, {}).get("status") in SUCCESSFUL_GATE_STATES:
-        lines.extend(["", "The last full unit preflight recorded for the retained experiment passed 89 tests. "
-                      "Subsequent synthetic checks and the offline replay used zero new order decisions."])
+    if protocol and (preflight := _recorded_preflight(reader.events)):
+        lines.extend(["", f"The ledger records successful full unit-test discovery before freeze at {preflight['utc']}."])
 
     lines += _calibration_lines(calibration)
     if protocol:
