@@ -7,6 +7,7 @@ import sys
 from zipfile import BadZipFile
 
 from .artifacts import require_distinct_paths, write_json
+from .confirmation import MANIFEST, freeze_protocol, run_phase
 from .controls import SMOKE_EVIDENCE, smoke
 from .derivations import EVIDENCE_FILENAME, derive
 from .report import report
@@ -47,12 +48,38 @@ def main(argv: list[str] | None = None) -> int:
     calibration_cmd.add_argument("--out", type=Path, required=True)
     calibration_cmd.add_argument("--results", type=Path)
 
+    freeze_cmd = commands.add_parser("freeze", help="freeze the checked calibration and confirmation schedule")
+    freeze_cmd.add_argument("--config", type=Path, required=True)
+    freeze_cmd.add_argument("--calibration", type=Path, required=True)
+    freeze_cmd.add_argument("--out", type=Path, required=True)
+
+    run_cmd = commands.add_parser("run", help="run or resume an exact frozen phase")
+    run_cmd.add_argument("--protocol", type=Path, required=True)
+    run_cmd.add_argument("--phase", choices=("main", "stress"), required=True)
+    run_cmd.add_argument("--out", type=Path, required=True)
+
     report_cmd = commands.add_parser("report", help="write the study status from the ledger")
     report_cmd.add_argument("--results", type=Path, required=True)
     report_cmd.add_argument("--out", type=Path, required=True)
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "freeze":
+            try:
+                result = freeze_protocol(args.config, args.calibration, args.out)
+            except (KeyError, RuntimeError, TypeError) as error:
+                raise ValueError(f"unusable freeze evidence ({error})") from error
+            print(f"Froze the {result['tier']} protocol at {args.out}")
+            return 0
+        if args.command == "run":
+            try:
+                result = run_phase(args.protocol, args.phase, args.out)
+            except (KeyError, RuntimeError, TypeError) as error:
+                raise ValueError(f"unable to run the locked phase ({error})") from error
+            print(f"{args.phase}: {result['status']}. Manifest saved to {args.out / MANIFEST}")
+            if result["reason"]:
+                print(result["reason"])
+            return 0 if result["status"] in {"complete", "counterexample"} else 1
         if args.command == "calibrate":
             ledger = args.results / "ledger.jsonl" if args.results is not None else None
             try:

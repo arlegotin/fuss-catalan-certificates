@@ -273,3 +273,218 @@ class RunnerTests(unittest.TestCase):
         self.assertGreaterEqual(root_measurement["setup_seconds"], root_measurement["sympy_import_seconds"])
         self.assertAlmostEqual(timing["inner_seconds"] - timing["core_seconds"],
                                root_measurement["setup_seconds"])
+
+
+class ConfirmationTests(unittest.TestCase):
+    def setUp(self):
+        from fuss_cert import confirmation
+
+        self.confirmation = confirmation
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.ledger = self.root / "ledger.jsonl"
+        self.path = self.root / "protocol.lock.json"
+        self.out = self.root / "locked"
+        self.config = json.loads(Path("config.json").read_text())
+        self.plan = confirmation.expanded_schedules(self.config, "full")
+        self.config["main"] = {"d": [3], "s": ["1/10", "25"], "gap": ["1/7"], "load": ["1/10"]}
+        self.config["timing"]["repeated_base_cases"] = 1
+        self.lock = {
+            "schema_version": 1, "tier": "full", "config": self.config, "config_sha256": "config",
+            "measured_code_sha256": runner.measured_code_sha256(),
+            "scheduled_decisions": runner.scheduled_decisions(self.config, "full"),
+            "schedules": confirmation.expanded_schedules(self.config, "full"),
+        }
+        self.path.write_text(json.dumps(self.lock))
+        self.launches = []
+        self.evidence = {}
+        self.headroom = {"experiment_seconds": 5000, "calendar_seconds": 5000, "decisions": 1200,
+                         "disk_growth_bytes": 1000000, "disk_free_bytes": 1000000}
+        self.start_patches(
+            patch.object(confirmation, "_verify_binding"),
+            patch.object(confirmation, "_gate2_unchanged"),
+            patch.object(confirmation, "budget_headroom", return_value=self.headroom),
+            patch.object(confirmation, "run_tuple", side_effect=self.fake_tuple),
+        )
+
+    def start_patches(self, *patches):
+        for active in patches:
+            active.start()
+            self.addCleanup(active.stop)
+
+    def fake_tuple(self, case, route, limits, ledger):
+        from hashlib import sha256
+
+        self.launches.append((case, route, limits.execution_id))
+        count = len(self.launches)
+        identifier = f"synthetic-{count}"
+        key = {"phase": limits.phase, "case": case.to_record(), "route": route,
+               "execution_id": limits.execution_id}
+        self.assertEqual(ledger, self.ledger)
+        self.assertEqual(limits.expected_code_sha256, self.lock["measured_code_sha256"])
+        self.assertEqual(limits.worker_command, None)
+        self.assertEqual(limits.protocol_sha256, sha256(self.path.read_bytes()).hexdigest())
+        hashes = {"code_sha256": limits.expected_code_sha256, "protocol_sha256": limits.protocol_sha256,
+                  "config_sha256": limits.config_sha256}
+        reservation = append_event(ledger, event="tuple_start", status="reserved", work_key=key,
+                                   phase=limits.phase, attempt_id=identifier, **hashes)
+        modifiers = self.evidence.get(count, {})
+        status = modifiers.get("status", "complete")
+        shifts = list(case.shifts or (1, 2))
+        if case.kind == "shape_only":
+            labels = ("certified_true_shape", "certified_false_shape")
+        else:
+            labels = ("certified_false_tail_limit", modifiers.get("candidate", "certified_true_shape"))
+        negative = labels[1] == "certified_false_finite"
+        requests = []
+        for index, (shift, label) in enumerate(zip(shifts, labels)):
+            finite = negative and index == 1
+            verification = {"status": label, "verified": modifiers.get("verified", True),
+                            "counterexample": finite, "witness_replay": "exact direct sum" if finite else None}
+            certificate = {"status": label, "tail": {"sign": 1 if index == 0 else modifiers.get("tail", -1)}}
+            if finite:
+                certificate["witness"] = {"k": "0x3", "left": "0x1", "right": "0x2"}
+            requests.append({"shift": shift, "certificate": certificate, "verification": verification})
+
+        artifact = self.root / f"{identifier}.json"
+        retained = []
+        if status == "complete":
+            artifact.write_text(json.dumps({"binding": dict(key, **hashes, attempt_id=identifier),
+                                            "case": case.to_record(), "kind": case.kind, "status": status,
+                                            "shifts": shifts, "requests": requests}))
+            retained = [{"kind": "tuple", "path": str(artifact), "sha256": sha256(artifact.read_bytes()).hexdigest()}]
+        else:
+            requests = []
+        timing = {"inner_seconds": 0.1, "components_seconds": {"search": 0.05}, "core_seconds": 0.1}
+        outcome = append_event(
+            ledger, event="tuple_outcome", attempt_id=identifier, phase=limits.phase, status=status,
+            reason=modifiers.get("reason"), decisions=0 if status == "budget_limit" else 2,
+            cold_seconds=0.2, timing=timing, evidence=retained, shifts=shifts, counterexample=negative,
+            adjacent_status=labels[0], candidate_status=labels[1],
+            requests=[{"shift": request["shift"], "status": request["verification"]["status"],
+                       "verification": request["verification"]} for request in requests], **hashes,
+        )
+        return runner.Attempt(reservation, outcome)
+
+    def phase(self, phase="main"):
+        out = self.out if phase == "main" else self.root / phase
+        return self.confirmation.run_phase(self.path, phase, out, ledger=self.ledger)
+
+    def test_locked_order_and_repeat_strata(self):
+        main = self.plan["main"]
+        original = [row for row in main if row["execution_id"] == "original"]
+        self.assertEqual(len(original), 288)
+        for index in range(144):
+            first, second = original[2 * index:2 * index + 2]
+            self.assertEqual(first["case_id"], second["case_id"])
+            self.assertEqual((first["route"], second["route"]),
+                             (DESCARTES, ROOT) if index % 2 == 0 else (ROOT, DESCARTES))
+        repeats = [row for row in main if row["execution_id"] != "original"]
+        self.assertEqual(len(repeats), 72)
+        selected = {(row["case"]["d"], row["case"]["load"]) for row in repeats}
+        self.assertEqual(len(selected), 12)
+        for case_id in {row["case_id"] for row in repeats}:
+            for route in (DESCARTES, ROOT):
+                self.assertEqual([row["execution_id"] for row in main
+                                  if row["case_id"] == case_id and row["route"] == route],
+                                 ["original", "repeat-1", "repeat-2", "repeat-3"])
+
+    def test_stopped_manifest_retains_missing_work_and_resumes_once(self):
+        self.evidence[3] = {"status": "budget_limit", "reason": "temporary stop"}
+        stopped = self.phase()
+        self.assertEqual(stopped["status"], "budget_limit")
+        self.assertEqual([row["status"] for row in stopped["executions"][:4]],
+                         ["complete", "complete", "budget_limit", "missing"])
+        resumed = self.phase()
+        self.assertEqual(resumed["status"], "complete")
+        self.assertEqual(len(self.launches), 11)
+        self.assertEqual(self.launches[2], self.launches[3])
+        self.assertEqual(len({(case, route, execution) for case, route, execution in self.launches}), 10)
+        self.assertEqual(sum(event["decisions"] for event in read_events(self.ledger)), 20)
+        self.assertEqual(resumed["executions"][0]["attempts"][0]["outcome"]["timing"]["inner_seconds"], 0.1)
+        self.assertEqual(len(resumed["executions"][2]["attempts"]), 2)
+        self.assertEqual(json.loads((self.out / "manifest.json").read_text()), resumed)
+        self.phase()
+        self.assertEqual(len(self.launches), 11)
+
+    def test_verified_admissible_witness_stops_immediately(self):
+        self.evidence[1] = {"candidate": "certified_false_finite"}
+        result = self.phase()
+        self.assertEqual(result["status"], "counterexample")
+        self.assertEqual(result["counterexample"]["witness_k"], 3)
+        self.assertEqual(len(self.launches), 1)
+        self.assertEqual(result["executions"][1]["status"], "missing")
+        stress = self.phase("stress")
+        self.assertEqual(stress["status"], "blocked")
+        self.assertEqual(len(self.launches), 1)
+
+    def test_unverified_or_tail_inadmissible_witness_invalidates_correctness(self):
+        self.evidence[1] = {"candidate": "certified_false_finite", "tail": 1}
+        result = self.phase()
+        self.assertEqual(result["status"], "invalid")
+        self.assertIsNone(result["counterexample"])
+        self.assertEqual(self.phase("stress")["status"], "blocked")
+        self.assertEqual(len(self.launches), 1)
+
+    def test_unverified_finite_claim_never_discharges_counterexample(self):
+        self.evidence[1] = {"candidate": "certified_false_finite", "verified": False}
+        result = self.phase()
+        self.assertEqual(result["status"], "invalid")
+        self.assertIsNone(result["counterexample"])
+        self.assertEqual(len(self.launches), 1)
+
+    def test_independent_contradiction_invalidates_both_without_retry(self):
+        self.evidence[2] = {"candidate": "certified_false_finite"}
+        result = self.phase()
+        self.assertEqual(result["status"], "invalid")
+        self.assertIsNone(result["counterexample"])
+        self.assertEqual([item.status for item in runner.read_attempts(self.ledger)], ["complete", "complete"])
+        self.assertTrue(all(item.invalidation for item in runner.read_attempts(self.ledger)))
+        self.assertEqual(self.phase()["status"], "invalid")
+        self.assertEqual(len(self.launches), 2)
+
+    def test_stress_requires_finished_main_and_preserved_reserve(self):
+        self.assertEqual(self.phase("stress")["status"], "blocked")
+        self.assertFalse(self.launches)
+        self.evidence[1] = {"status": "unresolved_time"}
+        self.assertEqual(self.phase()["status"], "complete")
+        self.assertEqual(self.phase()["executions"][0]["status"], "unresolved_time")
+        self.headroom["calendar_seconds"] = 0
+        self.assertEqual(self.phase("stress")["status"], "budget_limit")
+        self.assertEqual(len(self.launches), 10)
+        self.headroom["calendar_seconds"] = 5000
+        stress = self.phase("stress")
+        self.assertEqual(stress["status"], "complete")
+        self.assertEqual(len(self.launches), 34)
+        for route in (DESCARTES, ROOT):
+            executions = [row for row in stress["executions"] if row["route"] == route]
+            self.assertEqual(sum(row["attempts"][0]["outcome"]["decisions"] for row in executions), 24)
+            shape = [row["case"] for row in executions if row["group"] == "C"]
+            self.assertEqual(len(shape), 4)
+            self.assertTrue(all(row["shifts"] == [1, 65536] and "load" not in row for row in shape))
+
+    def test_later_failed_correctness_gate_blocks_stress_after_main_completion(self):
+        self.assertEqual(self.phase()["status"], "complete")
+        with patch.object(self.confirmation, "_gate2_unchanged", side_effect=ValueError("Gate 2 failed")):
+            stress = self.phase("stress")
+        self.assertEqual(stress["status"], "blocked")
+        self.assertEqual(stress["reason"], "Gate 2 failed")
+        self.assertTrue(all(row["status"] == "missing" for row in stress["executions"]))
+        self.assertEqual(len(self.launches), 10)
+
+    def test_corrupted_retained_attempt_stops_before_new_work(self):
+        self.evidence[2] = {"status": "budget_limit", "reason": "temporary stop"}
+        self.assertEqual(self.phase()["status"], "budget_limit")
+        (self.root / "synthetic-1.json").write_text("{}")
+        failed = self.phase()
+        self.assertEqual(failed["status"], "invalid")
+        self.assertEqual(failed["executions"][0]["status"], "invalid")
+        self.assertEqual(failed["executions"][2]["status"], "missing")
+        self.assertEqual(len(self.launches), 2)
+
+    def test_conflicting_freeze_is_exclusive(self):
+        before = self.path.read_bytes()
+        with self.assertRaises(FileExistsError):
+            self.confirmation.freeze_protocol(self.root / "missing-config.json", self.root / "absent", self.path)
+        self.assertEqual(self.path.read_bytes(), before)
