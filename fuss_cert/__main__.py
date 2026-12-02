@@ -6,6 +6,7 @@ import sys
 from zipfile import BadZipFile
 
 from .artifacts import require_distinct_paths, write_json
+from .derivations import EVIDENCE_FILENAME, derive
 from .report import report
 from .run import inspect_target, supervise_stage
 from .source import stage_inputs
@@ -26,6 +27,10 @@ def main(argv: list[str] | None = None) -> int:
     inspect.add_argument("--out", type=Path, required=True)
     inspect.add_argument("--host-record", type=Path)
 
+    derive_cmd = commands.add_parser("derive", help="replay the Gate 1 polynomial identities")
+    derive_cmd.add_argument("--out", type=Path, required=True)
+    derive_cmd.add_argument("--results", type=Path, default=Path("results"))
+
     report_cmd = commands.add_parser("report", help="write the study status from the ledger")
     report_cmd.add_argument("--results", type=Path, required=True)
     report_cmd.add_argument("--out", type=Path, required=True)
@@ -37,6 +42,8 @@ def main(argv: list[str] | None = None) -> int:
                 return supervise_stage(argv, results=args.provenance.parent, evidence=args.provenance)
             if args.command == "inspect":
                 return supervise_stage(argv, results=args.out.parent, evidence=args.out)
+            if args.command == "derive":
+                return supervise_stage(argv, results=args.results, evidence=args.out / EVIDENCE_FILENAME)
             return supervise_stage(argv, results=args.results, evidence=args.out)
 
         if args.command == "stage":
@@ -44,6 +51,9 @@ def main(argv: list[str] | None = None) -> int:
             write_json(args.provenance, stage_inputs(args.docs, args.out))
         elif args.command == "inspect":
             inspect_target(args.out, host_record=args.host_record)
+        elif args.command == "derive":
+            require_distinct_paths(args.out / EVIDENCE_FILENAME, args.results / "ledger.jsonl")
+            derive(args.out)
         else:
             report(args.results, args.out)
     except (OSError, ValueError, BadZipFile) as error:
