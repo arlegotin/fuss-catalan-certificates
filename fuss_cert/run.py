@@ -1,0 +1,212 @@
+"""Inspect the target and supervise the initial study stages."""
+
+import ctypes
+from dataclasses import asdict
+import errno
+import fcntl
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import time
+from uuid import uuid4
+
+from .artifacts import write_json
+from .ledger import append_event, read_events
+from .worker import GIB, POLL_SECONDS, Limits, project_bytes, supervise
+
+
+EXPERIMENT_SECONDS = 14_400
+STOP_NEW_JOBS_SECONDS = 12_000
+REPORTING_SECONDS = 3_600
+MAX_NEW_DISK_BYTES = 2 * GIB
+MIN_FREE_DISK_BYTES = 4 * GIB
+
+
+def _sysctl(name: str, *, integer: bool = False):
+    libc = ctypes.CDLL(None, use_errno=True)
+    sysctlbyname = libc.sysctlbyname
+    sysctlbyname.argtypes = (
+        ctypes.c_char_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t),
+        ctypes.c_void_p, ctypes.c_size_t,
+    )
+    buffer = ctypes.create_string_buffer(1024)
+    size = ctypes.c_size_t(ctypes.sizeof(buffer))
+    if sysctlbyname(name.encode(), buffer, ctypes.byref(size), None, 0) != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, f"{name}: {os.strerror(error)}")
+    if integer:
+        return int.from_bytes(buffer.raw[:size.value], sys.byteorder)
+    return buffer.value.decode()
+
+
+def _physical_ram() -> int:
+    if sys.platform == "darwin":
+        return _sysctl("hw.memsize", integer=True)
+    return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
+
+
+def _memory_cap(physical_ram: int) -> int:
+    return min(4 * GIB, physical_ram // 5)
+
+
+def _translation() -> bool:
+    try:
+        return bool(_sysctl("sysctl.proc_translated", integer=True))
+    except OSError as error:
+        if error.errno == errno.ENOENT:
+            # Apple documents ENOENT as a native, untranslated process.
+            return False
+        raise
+
+
+def _probe_command(*command: str) -> str:
+    completed = subprocess.run(command, capture_output=True, text=True, timeout=5, check=False)
+    if completed.returncode:
+        raise OSError(f"{' '.join(command)}: {completed.stderr.strip() or completed.returncode}")
+    return completed.stdout.strip()
+
+
+def inspect_target(out: Path, *, host_record: Path | None = None) -> dict:
+    """Write observed hardware, software, power and resource limits to disk."""
+    unavailable = {}
+
+    def probe(name, function):
+        try:
+            return function()
+        except (OSError, ValueError, subprocess.SubprocessError, AttributeError) as error:
+            unavailable[name] = str(error)
+            return None
+
+    darwin = sys.platform == "darwin"
+    if darwin:
+        sw_vers = probe("sw_vers", lambda: _probe_command("/usr/bin/sw_vers"))
+        chip = probe("chip", lambda: _sysctl("machdep.cpu.brand_string"))
+        translated = probe("translated", _translation)
+        power = probe("power", lambda: _probe_command("/usr/bin/pmset", "-g", "batt"))
+        thermal = probe("thermal", lambda: _probe_command("/usr/bin/pmset", "-g", "therm"))
+    else:
+        for field in ("sw_vers", "chip", "translated", "power", "thermal"):
+            unavailable[field] = "Mac-specific probe requires Darwin"
+        sw_vers = chip = translated = power = thermal = None
+
+    uname_m = probe("uname_m", lambda: _probe_command("uname", "-m"))
+    ram = probe("physical_ram_bytes", _physical_ram)
+    workload = probe("active_workload", lambda: _probe_command(
+        "/bin/ps", "-A", "-r", "-o", "pid=,%cpu=,rss=,comm="
+    ).splitlines()[:12])
+    free = shutil.disk_usage(Path.cwd())
+    clock = time.get_clock_info("monotonic")
+    build = platform.python_build()
+    freeze = probe("pip_freeze", lambda: _probe_command(sys.executable, "-m", "pip", "freeze").splitlines())
+    record = {
+        "schema_version": 1,
+        "captured_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "sw_vers": sw_vers,
+        "uname_m": uname_m,
+        "chip": chip,
+        "physical_ram_bytes": ram,
+        "translated": translated,
+        "power": power,
+        "thermal": thermal,
+        "active_workload": workload,
+        "load_average": list(os.getloadavg()),
+        "disk": {"path": str(Path.cwd()), "free_bytes": free.free, "total_bytes": free.total},
+        "python": {
+            "executable": sys.executable,
+            "version": sys.version,
+            "build": list(build),
+            "machine": platform.machine(),
+            "compiler": platform.python_compiler(),
+            "freeze": freeze,
+        },
+        "clock": {"implementation": clock.implementation, "resolution_seconds": clock.resolution},
+        "rss": {
+            "sample_interval_seconds": POLL_SECONDS,
+            "sample_scope": "process group",
+            "sample_unit": "bytes",
+            "ru_maxrss_native_unit": "bytes" if darwin else "KiB",
+            "sampling_limitation": "Short group peaks may occur between polls.",
+        },
+        "limits": {
+            "max_rss_bytes": _memory_cap(ram) if ram is not None else None,
+            "max_new_disk_bytes": MAX_NEW_DISK_BYTES,
+            "minimum_free_disk_bytes": MIN_FREE_DISK_BYTES,
+            "experiment_seconds": EXPERIMENT_SECONDS,
+            "stop_new_jobs_seconds": STOP_NEW_JOBS_SECONDS,
+            "reporting_seconds": REPORTING_SECONDS,
+        },
+        "unavailable": unavailable,
+    }
+    # Keep an external inspection as corroborating evidence, separate from the live probes.
+    if host_record is not None:
+        external = json.loads(host_record.read_text(encoding="utf-8"))
+        record["external_host_inspection"] = {"path": str(host_record), "observation": external}
+    record["target_timing_available"] = (
+        darwin and chip == "Apple M3 Max" and uname_m == "arm64" and platform.machine() == "arm64"
+        and translated is False and not unavailable
+    )
+    write_json(out, record)
+    return record
+
+
+def supervise_stage(command: list[str], *, results: Path, evidence: Path) -> int:
+    """Run a setup or reporting command with the study envelope."""
+    results.mkdir(parents=True, exist_ok=True)
+    ledger = results / "ledger.jsonl"
+    with (results / ".worker.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("another study stage is running", file=sys.stderr)
+            return 1
+        events = read_events(ledger)
+        is_report = command[0] == "report"
+        phase = "reporting" if is_report else "constructive"
+        budget = REPORTING_SECONDS if is_report else EXPERIMENT_SECONDS
+        spent = sum(entry["elapsed_seconds"] for entry in events
+                    if (entry.get("phase") == "reporting") == is_report)
+        stage_context = {"stage": command[0], "phase": phase}
+        if not is_report:
+            stage_context["gate"] = 1
+        baseline = next((entry["disk_baseline_bytes"] for entry in events if "disk_baseline_bytes" in entry), None)
+        if baseline is None:
+            baseline = project_bytes(Path.cwd())
+        start = time.monotonic()
+        attempt = uuid4().hex
+        stderr = results / "stage-stderr" / f"{attempt}.log"
+        try:
+            maximum_rss = _memory_cap(_physical_ram())
+        except (AttributeError, OSError, ValueError):
+            # Keep lightweight exact commands usable with a conservative cap.
+            maximum_rss = 256 * 2**20
+        append_event(
+            ledger, event="stage_start", attempt_id=attempt, status="running", argv=command,
+            disk_baseline_bytes=baseline, rss_limit_bytes=maximum_rss, **stage_context,
+        )
+        outcome = supervise(
+            [sys.executable, "-m", "fuss_cert", "--_worker", *command],
+            stderr=stderr, disk_root=Path.cwd(),
+            limits=Limits(
+                deadline=start + max(0, budget - spent),
+                rss_bytes=maximum_rss, min_free_bytes=0 if is_report else MIN_FREE_DISK_BYTES,
+                max_new_bytes=MAX_NEW_DISK_BYTES, disk_baseline_bytes=baseline,
+            ),
+        )
+        charges = asdict(outcome)
+        charges["elapsed_seconds"] = time.monotonic() - start
+        append_event(
+            ledger, event="stage_outcome", attempt_id=attempt,
+            stderr=str(stderr) if stderr.exists() else None,
+            evidence=[str(evidence)] if outcome.status == "complete" else [],
+            **stage_context, **charges,
+        )
+        if outcome.status != "complete":
+            if stderr.exists():
+                print(stderr.read_text(encoding="utf-8", errors="replace"), file=sys.stderr, end="")
+            print(f"{command[0]}: {outcome.reason}", file=sys.stderr)
+            return 1
+    return 0
